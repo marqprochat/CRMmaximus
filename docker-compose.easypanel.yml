@@ -1,0 +1,17 @@
+# docker-compose.easypanel.yml — o arquivo que o serviço Compose do Easypanel aponta.
+#
+# O Easypanel aceita UM arquivo de compose. Este só junta os dois que o produto
+# precisa (o de produção e o override que desliga o Caddy), em vez de duplicar as
+# ~580 linhas de `docker-compose.prod.yml` — uma cópia envelheceria na primeira
+# release e o serviço deixaria de receber as correções.
+#
+# `include` com uma LISTA de caminhos é o recurso do Compose para "este arquivo,
+# com estes overrides por cima". Pede Docker Compose >= 2.20 (o Easypanel recente
+# traz). Se o painel reclamar de `include`, use a alternativa do runbook.
+#
+# Passo a passo: docs/runbooks/easypanel.md.
+
+include:
+  - path:
+      - docker-compose.prod.yml
+      - docker-compose.easypanel-sem-caddy.yml
