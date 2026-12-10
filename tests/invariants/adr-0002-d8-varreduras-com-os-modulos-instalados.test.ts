@@ -179,6 +179,41 @@ const PROVA_DE_MODULO: Record<string, { readonly arquivo: string; readonly razao
     razao:
       "Recibo semeado em A e em B: a gestão de A lê exatamente o de A (contagem 1) e zero quando filtra pela organização B.",
   },
+  easydental_connections: {
+    arquivo: "tests/invariants/easydental-modulo.test.ts",
+    razao:
+      "Duas organizações semeadas: a gestão de A lê exatamente a conexão de A (contagem 1), o atendente lê zero e a sessão não escreve.",
+  },
+  easydental_credentials: {
+    arquivo: "tests/invariants/easydental-modulo.test.ts",
+    razao:
+      "Sem grant nenhum para a sessão: authenticated e anon recebem permission denied ao ler o ciphertext, de qualquer organização.",
+  },
+  easydental_prestadores: {
+    arquivo: "tests/invariants/easydental-modulo.test.ts",
+    razao:
+      "Cache de prestador semeado em A e em B: a gestão de A lê só o de A (contagem 1) e o atendente lê zero.",
+  },
+  easydental_patient_links: {
+    arquivo: "tests/invariants/easydental-modulo.test.ts",
+    razao:
+      "Vínculo semeado em A e em B: a gestão de A não lê o de B, e a FK composta recusa vincular contato de outra organização.",
+  },
+  easydental_appointment_links: {
+    arquivo: "tests/invariants/easydental-modulo.test.ts",
+    razao:
+      "Espelho semeado em A e em B: a gestão de A lê só o de A (contagem 1), e o atendente lê zero linhas do espelho.",
+  },
+  easydental_operations: {
+    arquivo: "tests/invariants/easydental-modulo.test.ts",
+    razao:
+      "Recibo semeado em A e em B: a gestão de A lê exatamente o de A (contagem 1) e o índice em voo recusa segundo recibo no mesmo alvo.",
+  },
+  easydental_reservas: {
+    arquivo: "tests/invariants/easydental-modulo.test.ts",
+    razao:
+      "Sem grant nenhum para a sessão: authenticated recebe permission denied ao ler o token de reserva cifrado, de qualquer organização.",
+  },
   email_cadences: {
     arquivo: "tests/invariants/cadencias-consentimento-isolamento.test.ts",
     razao:
@@ -366,7 +401,8 @@ function violacoesDeRls(tabelas: readonly string[]): ViolacaoRls[] {
       continue;
     }
     if (!estado.rlsLigada) v.push({ tabela, motivo: "row level security DESLIGADA" });
-    if (estado.anonAlcanca) v.push({ tabela, motivo: "anon alcança a tabela (privilégio de leitura/escrita)" });
+    if (estado.anonAlcanca)
+      v.push({ tabela, motivo: "anon alcança a tabela (privilégio de leitura/escrita)" });
   }
   return v;
 }
@@ -419,11 +455,19 @@ function inventarioDefiner(): Definer[] {
  * provisionadora cria não tem call site nenhum ainda, então `anon` e `authenticated` com
  * EXECUTE são superfície morta que a D4 não aceita — só `service_role` instala módulo.
  */
-function funcoesNovasExpostas(assinaturas: readonly string[]): { assinatura: string; motivo: string }[] {
+function funcoesNovasExpostas(
+  assinaturas: readonly string[],
+): { assinatura: string; motivo: string }[] {
   const v: { assinatura: string; motivo: string }[] = [];
   for (const assinatura of assinaturas) {
-    const anon = booleano(sql(`select has_function_privilege('anon', '${assinatura}'::regprocedure, 'EXECUTE');`));
-    const auth = booleano(sql(`select has_function_privilege('authenticated', '${assinatura}'::regprocedure, 'EXECUTE');`));
+    const anon = booleano(
+      sql(`select has_function_privilege('anon', '${assinatura}'::regprocedure, 'EXECUTE');`),
+    );
+    const auth = booleano(
+      sql(
+        `select has_function_privilege('authenticated', '${assinatura}'::regprocedure, 'EXECUTE');`,
+      ),
+    );
     if (anon) v.push({ assinatura, motivo: "anon EXECUTA" });
     if (auth) v.push({ assinatura, motivo: "authenticated EXECUTA" });
   }
@@ -605,7 +649,10 @@ describe("D8 — as varreduras de RLS, security definer e cascata de LGPD com os
 
   it("CONTROLE: os módulos do catálogo foram provisionados de verdade — sem isto todo verde abaixo é vazio", () => {
     const catalogadas = provisionadorasDoCatalogo();
-    expect(catalogadas.length, "a varredura de provisionadoras não enxergou nenhuma").toBeGreaterThanOrEqual(1);
+    expect(
+      catalogadas.length,
+      "a varredura de provisionadoras não enxergou nenhuma",
+    ).toBeGreaterThanOrEqual(1);
     expect(
       catalogadas.some((p) => p.nome === "fn_honorarios_provisionar"),
       "fn_honorarios_provisionar sumiu do catálogo",
@@ -617,7 +664,9 @@ describe("D8 — as varreduras de RLS, security definer e cascata de LGPD com os
     // Os três inventários leem o banco de verdade — guardas de vacuidade do irmão.
     expect(inventarioRls().length, "inventário de RLS vazio").toBeGreaterThanOrEqual(90);
     expect(inventarioDefiner().length, "inventário de definer vazio").toBeGreaterThanOrEqual(20);
-    expect(tabelasComDadoDePessoa(), "o escopo da cascata não enxergou contacts").toContain("contacts");
+    expect(tabelasComDadoDePessoa(), "o escopo da cascata não enxergou contacts").toContain(
+      "contacts",
+    );
     expect(tabelasNaCascata(), "a cascata não foi lida do banco").toContain("contacts");
   });
 
@@ -660,7 +709,10 @@ describe("D8 — as varreduras de RLS, security definer e cascata de LGPD com os
           "PROVA_DE_MODULO (ou apontando arquivo que não existe). O caminho é declarar aqui " +
           "com o arquivo que prova, ou provar em novo invariante.",
       ).toEqual([]);
-      expect(comOrg.length, "a lista de prova está vazia — nada estaria sendo cobrado").toBeGreaterThanOrEqual(2);
+      expect(
+        comOrg.length,
+        "a lista de prova está vazia — nada estaria sendo cobrado",
+      ).toBeGreaterThanOrEqual(2);
 
       // Catraca: entrada órfã (tabela que saiu do módulo) vira ruído que ninguém apaga.
       const orfas = Object.keys(PROVA_DE_MODULO).filter((t) => !comOrg.includes(t));
@@ -687,15 +739,19 @@ describe("D8 — as varreduras de RLS, security definer e cascata de LGPD com os
           on conflict do nothing;
       `);
       expect(
-        Number(sql(`select count(*) from public.honorarios_contratos
-                     where organization_id = '7a5f0011-9999-4000-8000-0000000000b1';`)),
+        Number(
+          sql(`select count(*) from public.honorarios_contratos
+                     where organization_id = '7a5f0011-9999-4000-8000-0000000000b1';`),
+        ),
         "o seed da organização vizinha não plantou linha — o caso abaixo seria 0 = 0 por acaso",
       ).toBe(1);
 
       const comOrg = comOrganizationId(TABELAS_DE_MODULO);
       expect(comOrg.length).toBeGreaterThanOrEqual(2);
       for (const tabela of comOrg) {
-        const podeLer = booleano(sql(`select has_table_privilege('authenticated', 'public.${tabela}', 'select');`));
+        const podeLer = booleano(
+          sql(`select has_table_privilege('authenticated', 'public.${tabela}', 'select');`),
+        );
         if (podeLer) {
           const esperado = Number(
             sql(`select count(*) from public.${tabela} where organization_id = '${GOV_ORG}';`),
@@ -729,7 +785,9 @@ describe("D8 — as varreduras de RLS, security definer e cascata de LGPD com os
         daSonda.map((v) => v.motivo).join(" + "),
         `a varredura de RLS anotou ${daSonda.length} de 2 previstas (RLS desligada + anon com ` +
           `privilégio) para a tabela da sonda`,
-      ).toBe("row level security DESLIGADA + anon alcança a tabela (privilégio de leitura/escrita)");
+      ).toBe(
+        "row level security DESLIGADA + anon alcança a tabela (privilégio de leitura/escrita)",
+      );
       // E nada mais: só a sonda reprova, o conjunto real continua limpo.
       expect(violacoesDeRls(TABELAS_DE_MODULO)).toEqual([]);
 
@@ -746,10 +804,9 @@ describe("D8 — as varreduras de RLS, security definer e cascata de LGPD com os
       const expostas = inventarioDefiner()
         .filter((f) => f.anon)
         .map((f) => f.assinatura);
-      expect(
-        expostas,
-        "SECURITY DEFINER executável pela anon key com o módulo instalado",
-      ).toEqual([]);
+      expect(expostas, "SECURITY DEFINER executável pela anon key com o módulo instalado").toEqual(
+        [],
+      );
 
       // E o inventário ENXERGA a provisionadora do módulo — sem isso o verde acima seria cego.
       // `oid::regprocedure::text` omite o schema que está no `search_path` — a mesma forma
@@ -770,7 +827,10 @@ describe("D8 — as varreduras de RLS, security definer e cascata de LGPD com os
 
     it("CONTROLE: provisionadora que só cria tabela não deixa função nenhuma para a varredura", () => {
       const p = provisionarSonda("sondaok", CORPO_SO_TABELA);
-      expect(p.funcoes, "a provisionadora de controle criou função — o corpo não era o declarado").toEqual([]);
+      expect(
+        p.funcoes,
+        "a provisionadora de controle criou função — o corpo não era o declarado",
+      ).toEqual([]);
       expect(funcoesNovasExpostas(p.funcoes)).toEqual([]);
     });
 
@@ -792,7 +852,10 @@ describe("D8 — as varreduras de RLS, security definer e cascata de LGPD com os
         [...new Set(expostas.map((e) => e.assinatura))],
         "a função nova exposta não foi anotada (1/1 previsto)",
       ).toEqual(["fn_sonda_aberta()"]);
-      const motivos = expostas.map((e) => e.motivo).sort().join(" + ");
+      const motivos = expostas
+        .map((e) => e.motivo)
+        .sort()
+        .join(" + ");
       expect(
         motivos,
         "a função nasceu com grant do `alter default privileges` do baseline — as DUAS origens " +

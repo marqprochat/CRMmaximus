@@ -17,7 +17,8 @@ export const CATALOGO_DE_MODULOS: readonly ModuloCatalogo[] = [
   {
     slug: "cadencias",
     nome: "Cadências de e-mail",
-    descricao: "Sequências de e-mail por negócio, com envio pela instalação, descadastro e abertura somente com consentimento. Contribuição de Marcelo (@lmarceloc), PR #1738.",
+    descricao:
+      "Sequências de e-mail por negócio, com envio pela instalação, descadastro e abertura somente com consentimento. Contribuição de Marcelo (@lmarceloc), PR #1738.",
   },
   {
     slug: "honorarios",
@@ -77,6 +78,17 @@ export const CATALOGO_DE_MODULOS: readonly ModuloCatalogo[] = [
       "Liga a agenda ao sistema de clínicas Amigo: pacientes, convênios, vagas e consultas vêm de lá, " +
       "e a IA marca, remarca e cancela pelo Amigo. Cada empresa cadastra o próprio token. " +
       "Contribuição de @jadsonlsouza, PR #4227.",
+  },
+  {
+    // Integração de fornecedor para clínicas odontológicas, como o `amigo`:
+    // desligado de fábrica. Sem instalar, nenhuma tabela, tela, rota,
+    // ferramenta da IA ou robô existe.
+    slug: "easydental",
+    nome: "EasyDental (Agendei)",
+    descricao:
+      "Liga o CRM à agenda da EasyDental pela API Agendei: pacientes, vagas e consultas vêm de lá, " +
+      "e a equipe e a IA consultam, marcam, confirmam e cancelam pela EasyDental. Cada empresa " +
+      "cadastra as próprias credenciais.",
   },
 ];
 

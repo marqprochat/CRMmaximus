@@ -91,6 +91,15 @@ const ALLOWLIST: Record<string, string> = {
     "só sabe anular coluna. Fica fora da seção porque a anonimização a APAGA: o gatilho " +
     "trg_amigo_redigir_titular (migration 9393) remove o vínculo do contato anonimizado e redige " +
     "o espelho das consultas e os recibos daquele paciente; provado em amigo-modulo.test.ts.",
+  "easydental.easydental_patient_links":
+    "Vínculo contato ↔ paciente da EasyDental: a linha inteira É o dado, e a seção declarada " +
+    "só sabe anular coluna. Fica fora da seção porque a anonimização a APAGA: o gatilho " +
+    "trg_easydental_redigir_titular (migration 9673) remove o vínculo do contato anonimizado e " +
+    "redige o espelho e os recibos daquele paciente; provado em easydental-modulo.test.ts.",
+  "easydental.easydental_reservas":
+    "Reserva aberta na Agendei (token cifrado, com validade) de um contato: sem nome nem CPF, e a " +
+    "anonimização a APAGA pelo gatilho trg_easydental_redigir_titular (migration 9673), além da FK " +
+    "composta on delete cascade para contacts; provado em easydental-modulo.test.ts.",
   "cadencias.email_cadences":
     "Configuração compartilhada da sequência por organização, sem vínculo com contacts. " +
     "name nomeia a cadência, e configuracao/passos guardam modelos, não a execução " +
@@ -257,21 +266,29 @@ describe("LGPD — módulo que cria tabela com dado da pessoa tem que declarar a
   afterEach(limparSonda);
 
   it("o mecanismo está de pé: modulo_secoes_lgpd existe e as funções de apoio existem", () => {
-    expect(sql(`select (to_regclass('public.modulo_secoes_lgpd') is not null)::text;`)).toBe("true");
+    expect(sql(`select (to_regclass('public.modulo_secoes_lgpd') is not null)::text;`)).toBe(
+      "true",
+    );
     expect(
       sql(`select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname = 'fn_lgpd_redigir_secoes_de_modulo';`),
     ).toBe("1");
     // O conjunto real do catálogo: só honorários na main. A varredura tem que enxergá-lo.
     const catalogadas = provisionadorasDoCatalogo();
-    expect(catalogadas.some((p) => p.nome === "fn_honorarios_provisionar"), "a varredura não enxergou fn_honorarios_provisionar").toBe(true);
+    expect(
+      catalogadas.some((p) => p.nome === "fn_honorarios_provisionar"),
+      "a varredura não enxergou fn_honorarios_provisionar",
+    ).toBe(true);
   });
 
   it("o conjunto REAL do catálogo está limpo — provisão de verdade, catálogo depois", () => {
     // Honrarios é provisionado de verdade; as duas tabelas não caem na régua de LGPD,
     // então não há violação. Este caso é o que reprova o PRIMEIRO módulo que criar
     // tabela com dado da pessoa e não declarar a seção.
-    expect(violacoesDoCatalogo(), "tabela de módulo real com dado da pessoa sem seção declarada").toEqual([]);
+    expect(
+      violacoesDoCatalogo(),
+      "tabela de módulo real com dado da pessoa sem seção declarada",
+    ).toEqual([]);
     // Controle de vacuidade: a varredura PROVISIONOU e enxergou as tabelas de honorários.
     const relacionadas = relacoesDePublic();
     expect(relacionadas).toContain("honorarios_contratos");
@@ -288,7 +305,10 @@ describe("LGPD — módulo que cria tabela com dado da pessoa tem que declarar a
     const n = violacoes.filter((v) => v.tabela === TABELA_SONDA).length;
     expect(n, `a varredura reprovou ${n} de 1 previsto — faltou enxergar ${TABELA_SONDA}`).toBe(1);
     const v = violacoes.find((x) => x.tabela === TABELA_SONDA);
-    expect(v, `a varredura não achou ${TABELA_SONDA} entre as violações: ${JSON.stringify(violacoes)}`).toBeDefined();
+    expect(
+      v,
+      `a varredura não achou ${TABELA_SONDA} entre as violações: ${JSON.stringify(violacoes)}`,
+    ).toBeDefined();
     expect(v!.razoes.join(", ")).toContain("FK direta para contacts");
     expect(v!.razoes.join(", ")).toContain("nome_livre");
     // E NADA mais reprova: só a tabela da sonda (honorários continua limpo).
@@ -304,7 +324,9 @@ describe("LGPD — módulo que cria tabela com dado da pessoa tem que declarar a
               'organization_id = $1 and contact_id = $2',
               '{nome_livre}'::text[], '{}'::text[]);
     `);
-    expect(violacoesDoCatalogo(), "registrada em modulo_secoes_lgpd continuou reprovando").toEqual([]);
+    expect(violacoesDoCatalogo(), "registrada em modulo_secoes_lgpd continuou reprovando").toEqual(
+      [],
+    );
   });
 
   it("allowlist com motivo não é o mesmo que allowlist sem motivo — e autoriza com motivo escrito", () => {
@@ -320,7 +342,10 @@ describe("LGPD — módulo que cria tabela com dado da pessoa tem que declarar a
     (ALLOWLIST as Record<string, string>)[`${MODULO_SONDA}.${TABELA_SONDA}`] =
       "Tabela de auditoria do módulo sonda: guarda apenas ids técnicos e o resumo de uma " +
       "ação de manutenção, sem texto da pessoa; a linha de texto ficou vazia por construção.";
-    expect(violacoesDoCatalogo(), "allowlist com motivo escrito e suficiente continuou reprovando").toEqual([]);
+    expect(
+      violacoesDoCatalogo(),
+      "allowlist com motivo escrito e suficiente continuou reprovando",
+    ).toEqual([]);
     Object.assign(ALLOWLIST, vacuo);
     delete (ALLOWLIST as Record<string, string>)[`${MODULO_SONDA}.${TABELA_SONDA}`];
   });

@@ -24,13 +24,7 @@ import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
  * `sidebarGroups`/`searchable` em `registry.ts`. Nenhuma entrada de `NAV_CATALOG` pode usá-lo.
  */
 export type NavGroupId =
-  | "atendimento"
-  | "crm"
-  | "ia"
-  | "canais"
-  | "analise"
-  | "organizacao"
-  | "modulos";
+  "atendimento" | "crm" | "ia" | "canais" | "analise" | "organizacao" | "modulos";
 
 export interface NavGroup {
   id: NavGroupId;
@@ -160,7 +154,16 @@ export function sobeAoMenuLateral(
  * fechada e por isso não vira `minRole`.
  */
 export const NAV_CATALOG = [
-  { href: "/app/settings/organizacoes", label: "Organizações clientes", description: "Crie e administre os clientes da sua agência.", icon: "Buildings", group: "organizacao", section: "Empresa", minRole: "admin", agenciaOnly: true },
+  {
+    href: "/app/settings/organizacoes",
+    label: "Organizações clientes",
+    description: "Crie e administre os clientes da sua agência.",
+    icon: "Buildings",
+    group: "organizacao",
+    section: "Empresa",
+    minRole: "admin",
+    agenciaOnly: true,
+  },
   {
     // SEM `sidebar: true`, e a razão não tem nada a ver com a qualidade desta
     // tela: o menu lateral está no limite medido. Com ela, seriam 20 portas, e
@@ -398,7 +401,8 @@ export const NAV_CATALOG = [
     // Fila de ligações sobre um funil próprio. A régua está em lib/cold-call/regras.ts.
     href: "/app/cold-call",
     label: "Cold Call",
-    description: "Ligue para uma lista de leads, um por vez, com roteiro e resultado de cada ligação.",
+    description:
+      "Ligue para uma lista de leads, um por vez, com roteiro e resultado de cada ligação.",
     icon: "Phone",
     // No CRM, e não em Atendimento: porta de módulo mora em grupo com hub ("Ver tudo em CRM"),
     // que é o que dá a ela um caminho sem depender de quem personalizou o menu.
@@ -504,7 +508,8 @@ export const NAV_CATALOG = [
     // busca não dizem qual é qual.
     href: "/app/agenda/avisos",
     label: "Aviso de agendamento",
-    description: "Receber no WhatsApp cada horário marcado, remarcado ou cancelado, e o resumo das 7h.",
+    description:
+      "Receber no WhatsApp cada horário marcado, remarcado ou cancelado, e o resumo das 7h.",
     icon: "PaperPlaneTilt",
     group: "organizacao",
     section: "Sua empresa",
@@ -529,7 +534,8 @@ export const NAV_CATALOG = [
   {
     href: "/app/settings/tenant/proposals/modelos",
     label: "Modelos de proposta",
-    description: "Personalize os modelos da plataforma ou crie os da sua empresa, inclusive a partir de uma proposta que você já usa.",
+    description:
+      "Personalize os modelos da plataforma ou crie os da sua empresa, inclusive a partir de uma proposta que você já usa.",
     icon: "FileText",
     group: "organizacao",
     section: "Sua empresa",
@@ -646,7 +652,8 @@ export const NAV_CATALOG = [
     // e na busca, e quem usa pode pô-la no menu dela.
     href: "/app/ai/atendimento",
     label: "Fluxos de atendimento",
-    description: "Perguntas que a IA conduz durante a conversa, com as respostas guardadas na ficha do cliente.",
+    description:
+      "Perguntas que a IA conduz durante a conversa, com as respostas guardadas na ficha do cliente.",
     icon: "ListChecks",
     group: "ia",
     section: "Montar o agente",
@@ -688,7 +695,8 @@ export const NAV_CATALOG = [
     label: "Provedores",
     // O "Jev" vem cedo: o ⌘K mostra só o começo da descrição, e a versão
     // longa cortava antes do nome — quem procurava "jev" achava, mas não via por quê.
-    description: "Ligue o Jev para decisões rápidas e escolha qual inteligência atende cada parte do sistema.",
+    description:
+      "Ligue o Jev para decisões rápidas e escolha qual inteligência atende cada parte do sistema.",
     icon: "Plugs",
     group: "ia",
     section: "Montar o agente",
@@ -851,6 +859,18 @@ export const NAV_CATALOG = [
     section: "O dia a dia da venda",
     minRole: "agent",
     modulo: "amigo",
+  },
+  {
+    // Módulo opcional (ADR-0002): a porta só existe depois que o dono da
+    // instalação instala `easydental` em `/admin/modulos`. Mesmo filtro do Amigo.
+    href: "/app/integrations/easydental",
+    label: "EasyDental",
+    description: "Ligue o CRM à agenda da EasyDental: pacientes, vagas e consultas.",
+    icon: "CalendarBlank",
+    group: "crm",
+    section: "O dia a dia da venda",
+    minRole: "agent",
+    modulo: "easydental",
   },
   {
     // Não tinha link nenhum no app inteiro: só se chegava digitando a URL.
@@ -1027,7 +1047,8 @@ export const NAV_CATALOG = [
   {
     href: "/app/ads/google",
     label: "Google Ads",
-    description: "Resultados dos negócios atribuídos ao Google Ads e desempenho da conta de anúncios.",
+    description:
+      "Resultados dos negócios atribuídos ao Google Ads e desempenho da conta de anúncios.",
     icon: "Megaphone",
     group: "analise",
     section: "Os números do período",
@@ -1053,7 +1074,8 @@ export const NAV_CATALOG = [
     // ("Ver tudo em Análise"), como a do Cold Call.
     href: "/app/painel",
     label: "Painel de atendimento",
-    description: "Quem espera resposta, quem está em atendimento e quem foi atendido hoje, por número.",
+    description:
+      "Quem espera resposta, quem está em atendimento e quem foi atendido hoje, por número.",
     icon: "ListChecks",
     group: "analise",
     section: "Os números do período",
@@ -1079,7 +1101,8 @@ export const NAV_CATALOG = [
     // inteira, e o escopo de visibilidade de uma conversa não alcança o jsonb.
     href: "/app/operacao/relatorios",
     label: "Relatórios do dia",
-    description: "O relatório de cada dia, salvo sozinho na hora marcada, com o link de cada conversa.",
+    description:
+      "O relatório de cada dia, salvo sozinho na hora marcada, com o link de cada conversa.",
     icon: "FileText",
     group: "analise",
     section: "O histórico que se consulta",
@@ -1188,7 +1211,8 @@ export const NAV_CATALOG = [
     // configuração tem superfície" (docs/doctrine/restricao-de-canal.md).
     href: "/app/settings/automacoes",
     label: "Automações",
-    description: "O freio único do passo em que a IA escolhe entre as opções de uma regra, para a empresa inteira.",
+    description:
+      "O freio único do passo em que a IA escolhe entre as opções de uma regra, para a empresa inteira.",
     icon: "FlowArrow",
     group: "organizacao",
     section: "Sua empresa",
@@ -1314,7 +1338,8 @@ export const NAV_CATALOG = [
     // pelo hub de Configurações.
     href: "/app/settings/materiais",
     label: "Materiais da empresa",
-    description: "O catálogo, a tabela de preços ou o depoimento em vídeo que a IA envia na conversa.",
+    description:
+      "O catálogo, a tabela de preços ou o depoimento em vídeo que a IA envia na conversa.",
     icon: "FileText",
     group: "organizacao",
     section: "Sua empresa",

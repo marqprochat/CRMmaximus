@@ -223,3 +223,9 @@ anterior à v1.0.0; regenere (`/graphify .`) antes de confiar em detalhe fino.
 - [Contratos e limites documentados](research/2026-11-06-amigo-api.md)
 - [Evidências e limites da validação local](research/2026-11-07-amigo-api-validation.md)
 - [Mapa de integração](architecture/amigo-api.architecture.json)
+
+## Módulo opcional EasyDental (agenda Agendei e gestão PersonalEasy)
+
+- [Configuração e operação](easydental-api.md)
+- [Plano em fases e decisões em aberto](easydental-plano.md)
+- [Mapa de integração](architecture/easydental-api.architecture.json)

@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "titulo": "Módulo opcional EasyDental: conexão com Agendei e PersonalEasy",
+  "descricao": "Módulo opcional `easydental` (ADR-0002), desligado de fábrica: as tabelas só nascem em fn_easydental_provisionar ao instalar em Administração › Módulos. Uma conexão por empresa. Nesta fase só há configuração e transporte: credenciais cifradas, origem fixa por ambiente e lista fechada de métodos do PersonalEasy (únicas escritas: cadastro de paciente, telefone e e-mail). Anonimizar o contato redige o espelho do titular.",
+  "lanes": [
+    { "id": "ui", "label": "Tela" },
+    { "id": "service", "label": "Serviços" },
+    { "id": "database", "label": "Persistência" },
+    { "id": "external", "label": "EasyDental" }
+  ],
+  "mainPath": ["config", "rotas", "store", "agendei"],
+  "nodes": [
+    {
+      "id": "config",
+      "lane": "ui",
+      "label": "EasyDental: ambiente, token e fuso",
+      "sublabel": "app/app/integrations/easydental/page.tsx",
+      "type": "ui"
+    },
+    {
+      "id": "rotas",
+      "lane": "service",
+      "label": "Rotas autenticadas com papel e auditoria",
+      "sublabel": "app/api/v1/integrations/easydental/route.ts",
+      "type": "service"
+    },
+    {
+      "id": "store",
+      "lane": "service",
+      "label": "Credenciais cifradas e conexão",
+      "sublabel": "lib/easydental/store.ts",
+      "type": "service"
+    },
+    {
+      "id": "agendei",
+      "lane": "external",
+      "label": "Agendei API (tst/hom)",
+      "sublabel": "lib/easydental/transport.ts",
+      "type": "external"
+    },
+    {
+      "id": "personaleasy",
+      "lane": "external",
+      "label": "PersonalEasy RPC",
+      "sublabel": "lib/easydental/personaleasy/transport.ts",
+      "type": "external"
+    },
+    {
+      "id": "conexao",
+      "lane": "database",
+      "label": "Conexão e credenciais por empresa",
+      "sublabel": "easydental_connections / easydental_credentials",
+      "type": "database"
+    },
+    {
+      "id": "modulo",
+      "lane": "database",
+      "label": "Instalação do módulo",
+      "sublabel": "fn_easydental_provisionar / modulos_instalados",
+      "type": "database"
+    },
+    {
+      "id": "lgpd",
+      "lane": "database",
+      "label": "Anonimização redige o titular",
+      "sublabel": "trg_easydental_redigir_titular",
+      "type": "database"
+    }
+  ],
+  "edges": [
+    { "id": "e0", "from": "config", "to": "rotas", "label": "testar, salvar e desconectar" },
+    { "id": "e1", "from": "rotas", "to": "store", "label": "organização da sessão" },
+    { "id": "e2", "from": "store", "to": "conexao", "label": "grava cifrado por RPC" },
+    { "id": "e3", "from": "store", "to": "agendei", "label": "teste de credencial, origem fixa" },
+    { "id": "e4", "from": "store", "to": "personaleasy", "label": "teste de credencial, lista fechada" },
+    { "id": "e5", "from": "conexao", "to": "config", "label": "últimos 4 caracteres e último erro" },
+    { "id": "e6", "from": "modulo", "to": "config", "label": "sem módulo: tela e rotas respondem 404" },
+    { "id": "e7", "from": "modulo", "to": "conexao", "label": "provisionadora cria as tabelas" },
+    { "id": "e8", "from": "lgpd", "to": "conexao", "label": "redige o espelho do titular" }
+  ]
+}
