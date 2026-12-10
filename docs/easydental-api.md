@@ -36,3 +36,10 @@ Os contratos de transporte usam respostas e dados fictícios e nunca chamam prod
 ## Ligações no sistema
 
 Tela de configuração → rotas autenticadas → `store.ts` (cifra e persiste) → transporte de origem fixa → Agendei / PersonalEasy. A instalação do módulo liga ou desliga tela, rotas e (nas próximas fases) robô e ferramentas. Mapa vivo: [`architecture/easydental-api.architecture.json`](architecture/easydental-api.architecture.json).
+
+## Fase (b) — leitura e projeção (robô `easydental-sync`)
+
+- Rota `GET/POST /api/v1/cron/easydental-sync`, agendada de 10 em 10 minutos em `docker/scheduler/entrypoint.sh`; uma conexão ativa por volta, ordenada por `last_attempt_at`.
+- Por prestador (cache em `easydental_prestadores`, validade de 6 h), `GET /agenda/reserva` em janelas de até 30 dias cobrindo −7 a +90 dias no fuso da clínica.
+- Paciente sem vínculo com contato: só `easydental_appointment_links`. Vinculado: `calendar_appointments` com `authority = 'easydental'`. A primeira leitura (`last_sync_at` nulo) não dispara etapa, atividade nem automação.
+- **Não verificado (homologação no `tst`):** se `reserva_listar` devolve a agenda inteira do prestador sem `id_paciente`, e de onde sai o `id_integracao` (o catálogo registra a fonte usada em `id_integracao_fonte`). Os formatos de `dt_data` e `dt_hora_*` também são aceitos de forma tolerante, sem confirmação.
