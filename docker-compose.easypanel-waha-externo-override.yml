@@ -1,0 +1,24 @@
+# docker-compose.easypanel-waha-externo-override.yml — só o override; quem o usa é
+# `docker-compose.easypanel-waha-externo.yml`. Ver o cabeçalho dele.
+#
+# `required: false` no depends_on do `app` deixa o compose subir sem o `waha`
+# deste arquivo (Compose >= 2.20). Nomear o serviço no `up -d`
+# (`docker compose up -d waha`) ATIVA o profile e sobe um WAHA duplicado:
+# não faça isso.
+
+services:
+  waha:
+    profiles: ["waha-proprio-nao-usado"]
+  app:
+    depends_on:
+      waha:
+        condition: service_started
+        required: false
+    networks: [internal, projeto]
+  worker:
+    networks: [internal, projeto]
+
+networks:
+  projeto:
+    external: true
+    name: ${EASYPANEL_PROJECT_NETWORK:?defina EASYPANEL_PROJECT_NETWORK com o nome da rede do projeto no Easypanel}

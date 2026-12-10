@@ -1,0 +1,23 @@
+# docker-compose.easypanel-waha-externo.yml — o arquivo que o serviço Compose do
+# Easypanel aponta quando o WAHA JÁ EXISTE no painel e o CRM deve reaproveitá-lo.
+#
+# É o `docker-compose.easypanel.yml` com um override a mais, que desliga o `waha`
+# deste compose (profile que nunca liga) e põe `app` e `worker` na rede do
+# projeto do Easypanel, onde o WAHA existente mora. Nada no WAHA existente é
+# alterado por este arquivo.
+#
+# No `.env` do serviço:
+#   WAHA_API_BASE_URL=http://<projeto>_<servico>:3000   (ex.: http://whatsapp_waha:3000)
+#   WAHA_API_KEY=<a chave do WAHA existente, em texto puro>
+#   a variável do hash SHA-512 hex dessa chave, a mesma que o compose de produção exige
+#   (obrigatória no .env, embora sem WAHA próprio ela não seja usada)
+#   EASYPANEL_PROJECT_NETWORK=<nome da rede do projeto>
+#
+# NÃO PROVADO num Easypanel real: o nome da rede do projeto e o host interno do
+# WAHA vêm de conhecimento do produto. Confira no primeiro deploy.
+
+include:
+  - path:
+      - docker-compose.prod.yml
+      - docker-compose.easypanel-sem-caddy.yml
+      - docker-compose.easypanel-waha-externo-override.yml
