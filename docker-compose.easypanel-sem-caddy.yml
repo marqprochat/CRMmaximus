@@ -1,0 +1,30 @@
+# docker-compose.easypanel-sem-caddy.yml — override para quem hospeda no Easypanel.
+#
+#   docker compose -f docker-compose.prod.yml -f docker-compose.easypanel-sem-caddy.yml --env-file .env up -d
+#
+# No Easypanel você NÃO usa este arquivo sozinho: aponte o serviço Compose para
+# `docker-compose.easypanel.yml`, que o junta ao `docker-compose.prod.yml`.
+# Passo a passo: docs/runbooks/easypanel.md.
+#
+# O QUE FAZ — e só isto
+# ---------------------
+# O Easypanel já tem um Traefik próprio nas portas 80/443 e emite o HTTPS de
+# tudo que o painel hospeda. O `caddy` do compose de produção tentaria ocupar as
+# mesmas portas, então ele é posto num profile que nunca é ativado: o compose
+# simplesmente não o cria. É o mesmo truque do `docker-compose.traefik.yml` e do
+# `docker-compose.npm.yml`.
+#
+# O QUE NÃO FAZ
+# -------------
+# Não põe label de Traefik no `app`: no Easypanel o roteamento é declarado na
+# aba Domains do próprio painel (domínio → serviço `app`, porta 3000), e o painel
+# o gera sozinho. Também não publica porta nenhuma — a regra de
+# tests/unit/portas-do-compose.test.ts (só o proxy publica TCP) continua valendo.
+#
+# ATENÇÃO — nomear o serviço no `up -d` (`docker compose up -d caddy`) ATIVA o
+# profile e sobe o contêiner mesmo assim, indo bater de frente com o Traefik.
+# Não faça isso.
+
+services:
+  caddy:
+    profiles: ["caddy-nao-usado-com-proxy-externo"]
