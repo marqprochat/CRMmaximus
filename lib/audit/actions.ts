@@ -35,6 +35,10 @@ export const AUDIT_ACTIONS = [
   "amigo.operation",
   "amigo.patient_linked",
   "amigo.synced",
+  // Módulo opcional `easydental` (Agendei + PersonalEasy).
+  "easydental.configured",
+  "easydental.disconnected",
+  "easydental.synced",
   "cold_call.result",
   "cold_call.script_updated",
   "settings.agenda_presentation_updated",
@@ -91,6 +95,12 @@ export const AUDIT_ACTIONS = [
   // Uma linha por empresa, em cada rodada que preencheu alguém dela — não uma por contato.
   "contact.address_book_name_filled",
   "contacts.imported",
+  // A foto do contato colocada pela EQUIPE (migration 9663). Par ligar/desligar:
+  // enviar audita o que a rota mediu (tipo declarado × tipo medido nos bytes,
+  // tamanho, se havia foto manual antes), nunca o conteúdo da imagem; remover
+  // audita se o que saiu era mesmo nosso ou foto do WhatsApp.
+  "contacts.avatar_uploaded",
+  "contacts.avatar_removed",
   "contact.anonymized",
   "contact.merge_pending",
   "contact.merged",
@@ -343,6 +353,8 @@ export const AUDIT_ACTIONS = [
   /** Provedor/modelo de um ponto do sistema que usa IA foi trocado no painel. */
   "ai.purpose_binding_updated",
   "ai.org_default_updated",
+  /** O operador declarou que um modelo do provedor personalizado enxerga imagens (#5523). */
+  "ai.model_vision_updated",
   /** Voz da organização (voice_id/model_id do ElevenLabs) trocada no painel — plano de voz, Fase 7. */
   "ai.voz_settings_updated",
   // Ligar/desligar uma das duas verificações que consultam modelo. Auditável
@@ -392,7 +404,14 @@ export const AUDIT_ACTIONS = [
   // (#2863): não arquiva a linha nem cria canal — só reconcilia o endereço.
   "channel.social_webhook_ressincronizado",
   "channel.ai_access_updated",
+  // A lista de textos do aparelho que NÃO contam como "uma pessoa assumiu" (por canal).
+  "channel.device_messages_ignored_updated",
   "channel.acervo_updated",
+  // #4916: o proxy de saída do número (e o padrão da empresa). A auditoria
+  // registra QUEM trocou, o endereço e se a sessão foi reconfigurada — nunca a
+  // senha do proxy.
+  "channel.proxy_updated",
+  "organization.proxy_default_updated",
   // #4670: o interruptor "conversas novas criam negócio" do cartão da conexão.
   // Por CONEXÃO — nunca da organização inteira.
   "channel.negocio_da_conversa_updated",
@@ -426,6 +445,9 @@ export const AUDIT_ACTIONS = [
   // Rótulo interno do canal (channel_sessions.display_name); nada vai ao
   // provedor. Emitida por app/api/v1/channel-sessions/[id]/name.
   "channel.renamed",
+  // Cor do rótulo do canal (channel_sessions.label_color, #5469). Separada de
+  // `renamed` para a trilha distinguir "mudou o nome" de "mudou a cor".
+  "channel.recolored",
   // Funil de entrada do número (migration 9430): onde a conversa nova daquele
   // número vira negócio. Emitida por app/api/v1/channel-sessions/[id]/entrada.
   "channel.entry_pipeline_changed",
@@ -677,6 +699,7 @@ export const AUDIT_ACTIONS = [
   // handler o consumiria; evento sem consumer é o anti-pattern nº 3).
   "platform.internal_destinations_updated",
   "platform_google_oauth.updated",
+  "platform_microsoft_oauth.updated",
   "platform_smtp_settings.updated",
   // A credencial do APP da Meta da INSTALAÇÃO (migration 0257): o App Secret que
   // assina a entrega do webhook e o verify token que responde ao handshake.
@@ -826,6 +849,10 @@ export const AUDIT_ACTIONS = [
   "agenda.google.conexao_falhou",
   "agenda.google.conexao_concluida",
   "agenda.google.conexao_desconectada",
+  "agenda.microsoft.conexao_iniciada",
+  "agenda.microsoft.conexao_falhou",
+  "agenda.microsoft.conexao_concluida",
+  "agenda.microsoft.conexao_desconectada",
   // Tipos de agendamento: mudar duração, categoria ou responsável muda o que a
   // IA oferece ao cliente, então é mutação de configuração e audita.
   "agenda.tipo_criado",
@@ -917,6 +944,8 @@ export const AUDIT_ACTIONS = [
   // `nossos_ignorados` de propósito: é o número que prova o anti-eco
   // funcionando — sem ele, esses eventos teriam virado compromisso fantasma.
   "agenda.google.sync_executado",
+  "agenda.microsoft.sync_executado",
+  "agenda.microsoft.selecao_atualizada",
   "agenda.google_selection_updated",
   "agenda.google_catalog_updated",
   "agenda.meet_action_requested",
@@ -1113,6 +1142,10 @@ export const AUDIT_ACTIONS = [
   // continua sendo atendido e deixa de ser passado a humano por clima — "desde
   // quando o sócio parou de ser repassado?" só tem resposta aqui.
   "crm.tags_da_equipe_alteradas",
+  // A tag que a ficha NOVA recebe ao nascer (doc 436, migration 9611) mudou,
+  // ligou ou desligou. "Desde quando os contatos novos chegam marcados?" só
+  // tem resposta aqui; metadata leva a tag nova e a anterior.
+  "crm.tag_de_contato_novo_alterada",
   // A etiqueta da ORGANIZAÇÃO renomeada, juntada ou excluída na tela de Tags
   // (issue #852, fatia S4). É um código só porque a linha já carrega
   // `metadata.acao` (renomear/juntar/excluir) e o alcance da operação (contatos,
@@ -1365,6 +1398,9 @@ export const AUDIT_ACTIONS = [
   "cobranca.plano_arquivado",
   "cobranca.plano_trocado",
   "cobranca.prazo_concedido",
+  // Pagamento recebido fora de provedor e confirmado À MÃO pelo dono (#5430):
+  // metadata leva valor, dia, referência, o estado anterior e até quando ativou.
+  "cobranca.pagamento_registrado",
   "cobranca.isencao_definida",
   "cobranca.modulo_desligado",
   // ── Cobrança do revendedor — provedor e régua (PR 3a, spec §13) ──────────
@@ -1510,6 +1546,13 @@ export const AUDIT_ACTIONS = [
   // O admin ligou/desligou o PRIMEIRO nome do cliente na mensagem do aviso de
   // transferência. Nasce desligado por privacidade.
   "crm.aviso_nome_na_transferencia_alterado",
+  // A empresa cadastrou um MATERIAL que a IA envia na conversa (#5326). A
+  // pergunta depois é "quem pôs este arquivo na boca do agente, e quando": a
+  // linha da tabela guarda só o estado de agora, e o arquivo no bucket não tem
+  // autor. O metadata leva tipo, tamanho e quantos agentes receberam o material
+  // — nunca o nome do arquivo, porque a trilha é lida por quem opera a
+  // plataforma inteira.
+  "crm.material_created",
   // O admin da plataforma exportou o INVENTÁRIO das instalações em CSV (#2777).
   // É leitura, mas é leitura EM ESCALA DE PLATAFORMA: grava quem, quando, QUANTO
   // saiu, se o teto cortou e QUE filtros valiam — nunca o texto da busca, que é
@@ -1609,8 +1652,15 @@ export const AUDIT_ACTIONS = [
   // cala a cobrança da organização inteira, e "quem desligou, e quando" só tem
   // resposta na trilha — a coluna guarda só o valor de agora.
   "ai.lembrete_de_caso_configurado",
-  "cadencia.created", "cadencia.updated", "cadencia.deleted", "cadencia.activated", "cadencia.paused",
-  "cadencia.lead_inscrito", "cadencia.lead_retirado", "cadencia.settings_updated", "cron.cadencia_worker",
+  "cadencia.created",
+  "cadencia.updated",
+  "cadencia.deleted",
+  "cadencia.activated",
+  "cadencia.paused",
+  "cadencia.lead_inscrito",
+  "cadencia.lead_retirado",
+  "cadencia.settings_updated",
+  "cron.cadencia_worker",
   // Setores de atendimento (migration 0801): cadastro e vínculo atendente →
   // setor, feitos por manager+ na Equipe › Setores. O vínculo não guarda
   // histórico — "quem estava no setor que foi apagado" só a trilha responde.
@@ -1784,6 +1834,15 @@ export const AUDIT_ACTIONS = [
   "channel.webchat_key_rotated",
   // Pausa do chat: emitida só quando o valor MUDA. Metadata leva o canal e o novo valor.
   "channel.webchat_paused",
+  // Destino da venda Google por conta: cadastro/pausa, sem tokens nem dados do contato.
+  "google_ads_purchase_destinations.updated",
+  // O convite em aberto mandado pelo WhatsApp de um número conectado (#5714).
+  // Metadata com o convite, o canal, o destino MASCARADO e o desfecho — nunca o
+  // telefone do convidado, pela mesma razão do aviso de caso.
+  "member.invite_whatsapp_sent",
+  // #4916 F3: o "Testar proxy" que PASSOU — grava a medição no canal e usou a
+  // credencial guardada. Metadata: servidor, esquema e IP medido; nunca a senha.
+  "channel.proxy_tested",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

@@ -66,6 +66,11 @@ describe("canSee", () => {
     expect(canSee(dest("/app/audit"), AGENT.platform, AGENT.role)).toBe(false);
   });
 
+  it("o atendente tem porta para Importações; quem só lê, não (#4902)", () => {
+    expect(canSee(dest("/app/imports"), AGENT.platform, AGENT.role)).toBe(true);
+    expect(canSee(dest("/app/imports"), VIEWER.platform, VIEWER.role)).toBe(false);
+  });
+
   it("destino sem minRole é visível até para viewer", () => {
     expect(canSee(dest("/app/inbox"), VIEWER.platform, VIEWER.role)).toBe(true);
   });
@@ -142,9 +147,9 @@ describe("sidebarGroups", () => {
       // é profile do compose, não estado que o aplicativo conheça).
     ]);
     // E continua alcançável: o hub é a porta dela.
-    expect(
-      hubSections("crm", true, null).flatMap((s) => s.items.map((i) => i.href)),
-    ).toContain("/app/comandas");
+    expect(hubSections("crm", true, null).flatMap((s) => s.items.map((i) => i.href))).toContain(
+      "/app/comandas",
+    );
     expect(NAV_GROUPS.find((g) => g.id === "crm")?.hub?.href).toBe("/app/crm");
   });
 
@@ -177,7 +182,11 @@ describe("hubSections", () => {
     // dia contra o que se define uma vez. Lista EXATA: `toContain` deixaria uma
     // tela nova entrar sem que ninguém decidisse de que lado dela ela cai.
     const secoes = hubSections("crm", true, null);
-    expect(secoes.map((s) => s.section)).toEqual(["O dia a dia da venda", "Preparar a venda", "Fechar a venda"]);
+    expect(secoes.map((s) => s.section)).toEqual([
+      "O dia a dia da venda",
+      "Preparar a venda",
+      "Fechar a venda",
+    ]);
     expect(secoes.flatMap((s) => s.items.map((i) => i.href))).toEqual([
       "/app/prospecting",
       // Doc 208 (A): a fila de espera da agenda. Só com o módulo instalado.
@@ -198,6 +207,8 @@ describe("hubSections", () => {
       "/app/comandas",
       // #4227: o módulo opcional Amigo (agenda da clínica). Só com o módulo instalado.
       "/app/integrations/amigo",
+      // O módulo opcional EasyDental (agenda Agendei). Só com o módulo instalado.
+      "/app/integrations/easydental",
       "/app/cadencias",
       "/app/products",
       // #3480 (fatia 2): o catálogo de serviços, ao lado de Produtos. Só com o módulo instalado.
@@ -227,7 +238,8 @@ describe("hubSections", () => {
   it("o catálogo de serviços só tem porta com o módulo catalogo_servicos instalado (#3480)", () => {
     const hrefs = (modulos: readonly ModuloOpcional[]) =>
       hubSections("crm", true, null, undefined, modulos).flatMap((s) => s.items.map((i) => i.href));
-    const busca = (modulos: readonly ModuloOpcional[]) => searchable(true, null, undefined, modulos).map((d) => d.href);
+    const busca = (modulos: readonly ModuloOpcional[]) =>
+      searchable(true, null, undefined, modulos).map((d) => d.href);
     expect(dest("/app/servicos").modulo).toBe("catalogo_servicos");
     expect(hrefs([])).not.toContain("/app/servicos");
     expect(busca([])).not.toContain("/app/servicos");

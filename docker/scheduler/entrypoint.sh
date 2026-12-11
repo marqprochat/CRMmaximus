@@ -93,6 +93,9 @@ CRONS="
 */10 * * * *|60|api/v1/cron/contact-avatars
 */10 * * * *|60|api/v1/cron/agenda-google-refresh
 * * * * *|90|api/v1/cron/agenda-google-sync
+# Ocupação do Outlook (#1754). Cada agenda só é relida 5 min depois da última
+# leitura; a batida de minuto serve para escalonar as conexões em lotes.
+* * * * *|90|api/v1/cron/agenda-microsoft-sync
 # A IDA. Cadência mais curta que a volta de propósito: quem marcou pela tela
 # espera ver o compromisso no celular dele em minutos, e a ida é barata (só
 # manda o que mudou). A volta é cara — varre calendário inteiro — e por isso
@@ -107,6 +110,10 @@ CRONS="
 # agenda de uma conexão ativa por volta. Com o módulo desligado, a rota sai na
 # primeira linha sem tocar em tabela.
 */5 * * * *|60|api/v1/cron/amigo-sync
+# O ROBÔ DA EASYDENTAL (módulo opcional). Também sem webhook: relê a agenda de uma
+# conexão ativa por volta, mas de 10 em 10 minutos, porque a Agendei exige uma
+# chamada por prestador. Só lê; com o módulo desligado a rota sai na primeira linha.
+*/10 * * * *|60|api/v1/cron/easydental-sync
 # O LEMBRETE DE TAREFA. A cada 5 minutos porque a antecedência é escolhida
 # pela PESSOA (15 min, 1 h que é o padrão, ou 1 dia): uma varredura mais lenta
 # transformaria avisar 15 minutos antes em avisar até 20. Barato: só tarefa

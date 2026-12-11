@@ -48,10 +48,7 @@ describe("resolveBranding", () => {
 
 describe("guarda de white-label (self-host)", () => {
   const branding = fs.readFileSync(path.join(RAIZ, "lib/branding.ts"), "utf8");
-  const publicEnvScript = fs.readFileSync(
-    path.join(RAIZ, "app/public-env-script.tsx"),
-    "utf8",
-  );
+  const publicEnvScript = fs.readFileSync(path.join(RAIZ, "app/public-env-script.tsx"), "utf8");
   const layoutRaiz = fs.readFileSync(path.join(RAIZ, "app/layout.tsx"), "utf8");
 
   it("não usa prefixo NEXT_PUBLIC_ para a marca", () => {
@@ -101,7 +98,7 @@ describe("guarda de white-label (self-host)", () => {
       layoutRaiz.match(/await marcaResolvida\(\)/g) ?? [],
       "os quatro consumidores do layout raiz são `generateMetadata` (aba), " +
         "`EstiloDaMarca` (cor), `MarcaNoNavegador` (`window.__PUBLIC_ENV__`) e " +
-        "`MarcaDosClientComponents` (o contexto que os `\"use client\"` leem). " +
+        '`MarcaDosClientComponents` (o contexto que os `"use client"` leem). ' +
         "Consumidor a mais é legítimo — atualize o número. Consumidor a MENOS " +
         "significa que alguém voltou a montar a pilha por fora.",
     ).toHaveLength(4);
@@ -231,7 +228,12 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
     categoria: "PROTOCOLO",
     motivo:
       "é a guarda do contrato acima: este teste é o que reprova quem renomear o header. Trocar a string aqui para 'limpar a marca' desarmaria a única proteção que o contrato tem",
-    marcas: ["x-deskcomm-event", "x-deskcomm-signature", "x-deskcomm-signature", "x-deskcomm-signature"],
+    marcas: [
+      "x-deskcomm-event",
+      "x-deskcomm-signature",
+      "x-deskcomm-signature",
+      "x-deskcomm-signature",
+    ],
   },
   "lib/mcp/server.ts": {
     categoria: "PROTOCOLO",
@@ -243,7 +245,12 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
     categoria: "PROTOCOLO",
     motivo:
       "clientInfo do handshake `initialize` do MCP que este cliente manda ao servidor REMOTO: ele registra quem conectou e é comum haver regra de acesso por identificação do cliente lá do lado. Não é texto de interface — a tela nunca mostra — e renomear muda a identidade reportada no fio do protocolo. E os cabeçalhos `X-Deskcomm-Contato-*`/`X-Deskcomm-Canal` (#2147): o servidor externo FILTRA os dados do cliente da conversa por esses nomes exatos; renomear faz o servidor deixar de achar a identidade e, conforme a implementação dele, responder sem filtro",
-    marcas: ["deskcomm-crm", "x-deskcomm-canal", "x-deskcomm-contato-id", "x-deskcomm-contato-telefone"],
+    marcas: [
+      "deskcomm-crm",
+      "x-deskcomm-canal",
+      "x-deskcomm-contato-id",
+      "x-deskcomm-contato-telefone",
+    ],
   },
   "lib/mcp/servidor-externo/externo.test.ts": {
     categoria: "PROTOCOLO",
@@ -446,7 +453,12 @@ function marcasNoTexto(fonte: string): string[] {
     for (const casada of linha.matchAll(/[\w@.-]*deskcomm[\w@.-]*/gi)) {
       // Pontuação encostada (o ponto final de "no DeskcommCRM.") não faz parte
       // do identificador e faria a lista mudar por causa de uma vírgula.
-      achadas.push(casada[0].toLowerCase().replace(/^[.-]+/, "").replace(/[.-]+$/, ""));
+      achadas.push(
+        casada[0]
+          .toLowerCase()
+          .replace(/^[.-]+/, "")
+          .replace(/[.-]+$/, ""),
+      );
     }
   }
   return achadas.sort();
@@ -616,7 +628,9 @@ describe("catraca de marca hardcoded", () => {
       const atual = encontrado.get(arquivo) ?? [];
       const congelado = [...entrada.marcas].sort();
       if (JSON.stringify(atual) !== JSON.stringify(congelado)) {
-        divergentes.push(`  ${arquivo}\n    lista: ${JSON.stringify(congelado)}\n    disco: ${JSON.stringify(atual)}`);
+        divergentes.push(
+          `  ${arquivo}\n    lista: ${JSON.stringify(congelado)}\n    disco: ${JSON.stringify(atual)}`,
+        );
       }
     }
     expect(
@@ -644,7 +658,10 @@ describe("catraca de marca hardcoded", () => {
     const ruins = Object.entries(MARCA_CONGELADA)
       .filter(([, e]) => !validas.includes(e.categoria) || e.motivo.trim().length < 40)
       .map(([f]) => f);
-    expect(ruins, `entrada sem categoria válida ou sem justificativa escrita:\n  ${ruins.join("\n  ")}`).toEqual([]);
+    expect(
+      ruins,
+      `entrada sem categoria válida ou sem justificativa escrita:\n  ${ruins.join("\n  ")}`,
+    ).toEqual([]);
   });
 
   it("a Fase 4 fechou: sobra uma dívida, e ela declara por que sobrou", () => {
@@ -670,7 +687,10 @@ describe("catraca de marca hardcoded", () => {
     const semFase = Object.entries(MARCA_CONGELADA)
       .filter(([, e]) => (e.categoria === "DIVIDA") !== (typeof e.fase === "number"))
       .map(([f]) => f);
-    expect(semFase, `DIVIDA sem fase, ou fase declarada onde não é dívida:\n  ${semFase.join("\n  ")}`).toEqual([]);
+    expect(
+      semFase,
+      `DIVIDA sem fase, ou fase declarada onde não é dívida:\n  ${semFase.join("\n  ")}`,
+    ).toEqual([]);
   });
 });
 
@@ -744,7 +764,10 @@ describe("catraca de marca no que o GoTrue renderiza", () => {
     for (const { arquivo } of ALVOS) {
       expect(fs.existsSync(path.join(RAIZ, arquivo)), `${arquivo} sumiu`).toBe(true);
     }
-    for (const modelo of ["supabase/templates/confirmation.html", "supabase/templates/recovery.html"]) {
+    for (const modelo of [
+      "supabase/templates/confirmation.html",
+      "supabase/templates/recovery.html",
+    ]) {
       const texto = fs.readFileSync(path.join(RAIZ, modelo), "utf8");
       expect(texto, `${modelo} não substitui a marca`).toContain("__APP_NAME__");
       expect(texto, `${modelo} não substitui o accent`).toContain("__ACCENT__");
@@ -753,13 +776,17 @@ describe("catraca de marca no que o GoTrue renderiza", () => {
 
   it("comentário de HTML não conta, e `-->` no meio da linha não engole o resto", () => {
     expect(marcasNoTexto(semComentariosHtml("<!-- fala do DeskcommCRM -->"))).toEqual([]);
-    expect(marcasNoTexto(semComentariosHtml("<!--\n  DeskcommCRM\n  em várias linhas\n-->"))).toEqual([]);
+    expect(
+      marcasNoTexto(semComentariosHtml("<!--\n  DeskcommCRM\n  em várias linhas\n-->")),
+    ).toEqual([]);
     // O caso que a regra de `//` erraria: marca REAL depois do fecho.
     expect(marcasNoTexto(semComentariosHtml("<!-- nota --> Sua conta no DeskcommCRM"))).toEqual([
       "deskcommcrm",
     ]);
     // E a marca fora de comentário nenhum continua contando.
-    expect(marcasNoTexto(semComentariosHtml("<p>conta no DeskcommCRM</p>"))).toEqual(["deskcommcrm"]);
+    expect(marcasNoTexto(semComentariosHtml("<p>conta no DeskcommCRM</p>"))).toEqual([
+      "deskcommcrm",
+    ]);
   });
 
   it("comentário de TOML não conta, mas `#` dentro de string não vira comentário", () => {
@@ -767,7 +794,9 @@ describe("catraca de marca no que o GoTrue renderiza", () => {
     expect(marcasNoTexto(semComentariosToml('cor = "#506d48"  # DeskcommCRM'))).toEqual([
       "deskcommcrm",
     ]);
-    expect(marcasNoTexto(semComentariosToml('subject = "Olá — DeskcommCRM"'))).toEqual(["deskcommcrm"]);
+    expect(marcasNoTexto(semComentariosToml('subject = "Olá — DeskcommCRM"'))).toEqual([
+      "deskcommcrm",
+    ]);
   });
 
   it("nenhum arquivo do GoTrue fixa a marca fora da lista", () => {
@@ -782,7 +811,10 @@ describe("catraca de marca no que o GoTrue renderiza", () => {
 
   it("a lista do GoTrue não guarda arquivo que já não tem marca", () => {
     const obsoletos = Object.keys(CONGELADO_SUPABASE).filter((f) => !encontradoAqui.has(f));
-    expect(obsoletos, `apague a linha destes de CONGELADO_SUPABASE:\n  ${obsoletos.join("\n  ")}`).toEqual([]);
+    expect(
+      obsoletos,
+      `apague a linha destes de CONGELADO_SUPABASE:\n  ${obsoletos.join("\n  ")}`,
+    ).toEqual([]);
   });
 
   it("arquivo congelado do GoTrue não mudou de conjunto sem a lista acompanhar", () => {
@@ -873,11 +905,33 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "é o serviço da conta ChatGPT que o operador abre para conectar a assinatura. O produto não faz requests para este host; a consulta do catálogo e a inferência SIWC usam a API pública oficial em api.openai.com.",
   },
+  // ── Proxy de saída (#4916, F3/F5): o eco de IP que prova a saída ──
+  "api.ipify.org": {
+    categoria: "FORNECEDOR",
+    motivo:
+      'eco de IP público usado SÓ no clique de "Testar proxy" (`lib/channels/saida-pelo-proxy.ts`): é para onde o produto fala para saber por qual endereço a requisição saiu, direto e pelo proxy do número — sem resposta dele não há como provar que o tráfego passou pelo proxy. Devolve só o IP; sem chave, sem restrição de uso comercial e sem identificador da instalação (o request leva só o IP de quem chamou, como qualquer requisição HTTP). Endereço sobrescrevível por `PROXY_ECHO_URL` — quem não quiser falar com este host, ou quiser a cidade, aponta o eco da própria infraestrutura. Nenhum caminho quente chama: receber mensagem, listar números e abrir Conexões não disparam requisição.',
+  },
   // ── Módulo opcional `amigo` (#4227): a API do sistema de clínicas ──
   "amigobot-api.amigoapp.com.br": {
     categoria: "FORNECEDOR",
     motivo:
       "API do sistema de clínicas Amigo, origem FIXA do transporte (`lib/amigo/transport.ts`): só é chamada com o módulo `amigo` instalado e um token cadastrado pela empresa. Não há campo para URL livre — o host fixo é o que impede a credencial de ir a outro destino.",
+  },
+  // ── Módulo opcional `easydental`: a API Agendei (agenda) e o PersonalEasy (gestão) ──
+  "tst.agendei.com.br": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "Ambiente de TESTES da API Agendei (EasyDental), um dos endereços FIXOS de `lib/easydental/ambientes.ts`: só é chamado com o módulo `easydental` instalado e a empresa tendo escolhido este ambiente na tela. Não há campo para URL livre.",
+  },
+  "hom.agendei.com.br": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "Ambiente de HOMOLOGAÇÃO da API Agendei (EasyDental), endereço FIXO de `lib/easydental/ambientes.ts`: só é chamado com o módulo `easydental` instalado e a empresa tendo escolhido este ambiente. Não há campo para URL livre.",
+  },
+  "prsrb.onrender.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "API RPC do PersonalEasy (EasyDental Cloud), origem FIXA de `lib/easydental/ambientes.ts`: só é chamada com o módulo `easydental` instalado e uma chave PersonalEasy cadastrada pela empresa, com lista fechada de métodos. Não há campo para URL livre.",
   },
   // ── Web Push: o serviço de push do navegador, destino do envio ──
   "fcm.googleapis.com": {
@@ -892,7 +946,8 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
   },
   "datamanager.googleapis.com": {
     categoria: "FORNECEDOR",
-    motivo: "endpoint oficial da Google Data Manager API: recebe conversões e consulta o processamento na conta autorizada pela própria organização. O destino pertence ao fornecedor e não à instalação do CRM.",
+    motivo:
+      "endpoint oficial da Google Data Manager API: recebe conversões e consulta o processamento na conta autorizada pela própria organização. O destino pertence ao fornecedor e não à instalação do CRM.",
   },
   "meet.googleapis.com": {
     categoria: "FORNECEDOR",
@@ -928,6 +983,12 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "FORNECEDOR",
     motivo:
       "endpoint da API da Scavio que busca os lugares do Google Maps (`lib/prospecting/provedor-scavio.ts`), só para a organização que escolheu `scavio` em `settings.prospecting.provider`. É o destino do request, com a chave da PRÓPRIA organização — trocar pelo domínio do revendedor quebraria a chamada.",
+  },
+  // ── prospecção: provedor `serper`, escolhido por organização ──
+  "google.serper.dev": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "endpoint da API da Serper que busca os lugares do Google Maps (`lib/prospecting/provedor-serper.ts`), só para a organização que escolheu `serper` em `settings.prospecting.provider`. É o destino do request, com a chave da PRÓPRIA organização — trocar pelo domínio do revendedor quebraria a chamada.",
   },
   // ── identificador de fio: NÃO é destino de chamada nem texto de tela ──────
   "s.whatsapp.net": {
@@ -1005,6 +1066,26 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "FORNECEDOR",
     motivo:
       "endpoint da Bot API do Telegram (canal nativo do #3440): é para onde `lib/channels/bot/credentials.ts` envia `sendMessage` e registra o webhook. Endpoint padrão fixo de propósito — instalação que não configura nada tem de funcionar —, com override por TELEGRAM_API_BASE_URL para a prova em tela.",
+  },
+  "graph.microsoft.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "API da Microsoft que a agenda do Outlook lê (#1754). O aplicativo é do cliente; o domínio é do fornecedor.",
+  },
+  "teams.microsoft.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "endereço da reunião do Teams que o Graph devolve; o CRM só aceita o link se for deste domínio (`lib/agenda/microsoft/escrita.ts`, #1754).",
+  },
+  "teams.live.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "endereço de reunião do Teams de conta pessoal; só é aceito como link se for deste domínio (`lib/agenda/microsoft/escrita.ts`, #1754).",
+  },
+  "login.microsoftonline.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "consentimento e token do OAuth da Microsoft para a agenda do Outlook (`lib/agenda/microsoft/oauth.ts`).",
   },
   "www.googleapis.com": {
     categoria: "FORNECEDOR",
@@ -1121,8 +1202,7 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
   },
   "allmylinks.com": {
     categoria: "RECONHECIMENTO",
-    motivo:
-      "agregador de bio-links: marca agregador sem fetch. Nunca chamado, nunca exibido.",
+    motivo: "agregador de bio-links: marca agregador sem fetch. Nunca chamado, nunca exibido.",
   },
   "partners.tiendanube.com": {
     categoria: "CONSOLE",
@@ -1134,6 +1214,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "AMOSTRA",
     motivo:
       "o encurtador de link do próprio WhatsApp, num exemplo de link GERADO pela tela de Conversões (issue #924): é o formato que quem opera vai colar no botão da landing page. Não é destino de chamada — o produto nunca fala com `wa.me`; quem abre o link é o visitante do site, no navegador dele. E não é marca nossa que um revendedor troque: o endereço é da Meta, e trocá-lo faria o link não abrir conversa nenhuma. Fica AMOSTRA porque chega à TELA, que é a razão de a régua exigir declaração em vez de silêncio.",
+  },
+  "web.whatsapp.com": {
+    categoria: "AMOSTRA",
+    motivo:
+      "destino do link de captura do Google Ads quando quem clicou está no computador (#5352): o CRM monta o endereço e responde 302, mas quem abre é o navegador do visitante — o produto nunca fala com este host. É o mesmo caso do `wa.me` ao lado, que atende o celular: o endereço é da Meta, e trocá-lo faria o link não abrir conversa nenhuma.",
   },
   "meusistema.com": {
     categoria: "AMOSTRA",
@@ -1199,8 +1284,7 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
   },
   "beacons.ai": {
     categoria: "RECONHECIMENTO",
-    motivo:
-      "agregador de bio-links: marca agregador sem fetch. Nunca chamado, nunca exibido.",
+    motivo: "agregador de bio-links: marca agregador sem fetch. Nunca chamado, nunca exibido.",
   },
   "canva.site": {
     categoria: "RECONHECIMENTO",
@@ -1209,8 +1293,7 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
   },
   "carrd.co": {
     categoria: "RECONHECIMENTO",
-    motivo:
-      "agregador de bio-links: marca agregador sem fetch. Nunca chamado, nunca exibido.",
+    motivo: "agregador de bio-links: marca agregador sem fetch. Nunca chamado, nunca exibido.",
   },
   "facebook.com": {
     categoria: "RECONHECIMENTO",
@@ -1234,8 +1317,7 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
   },
   "linkbio.co": {
     categoria: "RECONHECIMENTO",
-    motivo:
-      "agregador de bio-links: marca agregador sem fetch. Nunca chamado, nunca exibido.",
+    motivo: "agregador de bio-links: marca agregador sem fetch. Nunca chamado, nunca exibido.",
   },
   "linkedin.com": {
     categoria: "RECONHECIMENTO",
@@ -1249,13 +1331,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
   },
   "static.parastorage.com": {
     categoria: "RECONHECIMENTO",
-    motivo:
-      "assinatura de HTML do Wix no raio-X. Nunca chamada, nunca exibida.",
+    motivo: "assinatura de HTML do Wix no raio-X. Nunca chamada, nunca exibida.",
   },
   "static.wixstatic.com": {
     categoria: "RECONHECIMENTO",
-    motivo:
-      "assinatura de HTML do Wix no raio-X. Nunca chamada, nunca exibida.",
+    motivo: "assinatura de HTML do Wix no raio-X. Nunca chamada, nunca exibida.",
   },
   "tiktok.com": {
     categoria: "RECONHECIMENTO",
@@ -1535,6 +1615,10 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // aqui, e não em FORNECEDOR, porque o produto NÃO fala com esse host: quem
       // abre o link é o visitante do site. Crescimento escrito, como a regra pede.
       "wa.me",
+      // Mesma decisão escrita de `wa.me`, um degrau acima: é o destino do
+      // link de captura no computador (#5352). Quem abre é o navegador de
+      // quem clicou; o produto só responde o 302.
+      "web.whatsapp.com",
       // Decisão escrita (spec 24, auditoria de site): assinatura de construtor
       // (WordPress.com gratuito) — nunca chamada, nunca exibida.
       "wordpress.com",

@@ -108,12 +108,23 @@ export const MODULOS_OPCIONAIS = [
   "agencias",
   "catalogo_por_feed",
   "amigo",
+  // Integração EasyDental (Agendei + PersonalEasy): módulo de TABELA, como o `amigo`.
+  "easydental",
 ] as const;
 export type ModuloOpcional = (typeof MODULOS_OPCIONAIS)[number];
 
 /** Os módulos de tabela do ADR-0002 dentro de `MODULOS_OPCIONAIS` — resolvidos por
  * `modulos_instalados.estado = 'ativo'`, nunca por `platform_config`. */
-const MODULOS_DE_TABELA = ["honorarios", "financeiro", "lista_de_espera", "cadencias", "ouvidoria", "amigo", "catalogo_servicos"] as const satisfies readonly ModuloOpcional[];
+const MODULOS_DE_TABELA = [
+  "honorarios",
+  "financeiro",
+  "lista_de_espera",
+  "cadencias",
+  "ouvidoria",
+  "amigo",
+  "catalogo_servicos",
+  "easydental",
+] as const satisfies readonly ModuloOpcional[];
 
 /**
  * Só os módulos por FLAG — os que a tela `/admin/sistema` liga e desliga via
@@ -364,20 +375,26 @@ export async function empresasComModuloDesligado(
       .select("organization_id, estado")
       .eq("modulo", modulo);
     if (error) {
-      logger.warn("módulos da empresa: leitura em lote recusada — ninguém será processado nesta rodada", {
-        modulo,
-        codigo: error.code,
-        detalhe: error.message,
-      });
+      logger.warn(
+        "módulos da empresa: leitura em lote recusada — ninguém será processado nesta rodada",
+        {
+          modulo,
+          codigo: error.code,
+          detalhe: error.message,
+        },
+      );
       return null;
     }
     const linhas = (data ?? []) as Array<{ organization_id: string; estado: string }>;
     return new Set(linhas.filter((l) => l.estado !== LIGADO).map((l) => l.organization_id));
   } catch (erro) {
-    logger.warn("módulos da empresa: leitura em lote falhou — ninguém será processado nesta rodada", {
-      modulo,
-      detalhe: erro instanceof Error ? erro.message : String(erro),
-    });
+    logger.warn(
+      "módulos da empresa: leitura em lote falhou — ninguém será processado nesta rodada",
+      {
+        modulo,
+        detalhe: erro instanceof Error ? erro.message : String(erro),
+      },
+    );
     return null;
   }
 }
@@ -394,11 +411,14 @@ async function modulosDesligadosNaEmpresa(
       .select("modulo, estado")
       .eq("organization_id", organizacaoId);
     if (error) {
-      logger.warn("módulos da empresa: leitura recusada — tratando os módulos por flag como desligados", {
-        organization_id: organizacaoId,
-        codigo: error.code,
-        detalhe: error.message,
-      });
+      logger.warn(
+        "módulos da empresa: leitura recusada — tratando os módulos por flag como desligados",
+        {
+          organization_id: organizacaoId,
+          codigo: error.code,
+          detalhe: error.message,
+        },
+      );
       return { ok: false };
     }
     const linhas = (data ?? []) as Array<{ modulo: string; estado: string }>;
@@ -411,10 +431,13 @@ async function modulosDesligadosNaEmpresa(
     }
     return { ok: true, desligados };
   } catch (erro) {
-    logger.warn("módulos da empresa: leitura falhou — tratando os módulos por flag como desligados", {
-      organization_id: organizacaoId,
-      detalhe: erro instanceof Error ? erro.message : String(erro),
-    });
+    logger.warn(
+      "módulos da empresa: leitura falhou — tratando os módulos por flag como desligados",
+      {
+        organization_id: organizacaoId,
+        detalhe: erro instanceof Error ? erro.message : String(erro),
+      },
+    );
     return { ok: false };
   }
 }
@@ -527,7 +550,9 @@ export async function cobrancaLigadaComMemo(
   if (memo !== undefined && memo.ate > agora) return memo.ligado;
   let ligado = false;
   try {
-    const { rows } = await db.query<{ ligada: boolean }>("select public.fn_cobranca_ligada() as ligada");
+    const { rows } = await db.query<{ ligada: boolean }>(
+      "select public.fn_cobranca_ligada() as ligada",
+    );
     ligado = rows[0]?.ligada === true;
   } catch (erro) {
     logger.warn("módulos da instalação: leitura da cobrança falhou — tratando como desligada", {
