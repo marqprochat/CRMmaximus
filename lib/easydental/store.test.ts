@@ -168,11 +168,10 @@ describe("saveEasyDentalConfig", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("produção segue indisponível sem a origem local de desenvolvimento", async () => {
-    await expect(
-      saveEasyDentalConfig(org, actor, { ...credencial, ambiente: "prod" }),
-    ).rejects.toMatchObject({ code: "easydental_configuration" });
-    expect(mocks.agendei).not.toHaveBeenCalled();
+  it("produção é testada na Agendei antes de gravar, como os outros ambientes", async () => {
+    await saveEasyDentalConfig(org, actor, { ...credencial, ambiente: "prod" });
+    expect(mocks.agendei.mock.calls[0]?.[0]).toMatchObject({ ambiente: "prod" });
+    expect(mocks.rpc.mock.calls[0]?.[1].p_input).toMatchObject({ ambiente: "prod" });
   });
 
   it("credencial recusada pela Agendei não grava nada", async () => {

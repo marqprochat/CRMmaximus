@@ -23937,7 +23937,6 @@ export const DICIONARIO: Traducoes = {
   "Conexão salva, ainda inativa": { es: "Conexión guardada, aún inactiva" },
   "Um administrador configura a conexão com a EasyDental.": { es: "Un administrador configura la conexión con EasyDental." },
   "Agendei (agenda)": { es: "Agendei (agenda)" },
-  "Produção (ainda indisponível)": { es: "Producción (aún no disponible)" },
   "Identificador do parceiro": { es: "Identificador del socio" },
   "Deixe em branco para manter o salvo": { es: "Déjalo en blanco para mantener el guardado" },
   "Cole o identificador do parceiro": { es: "Pega el identificador del socio" },

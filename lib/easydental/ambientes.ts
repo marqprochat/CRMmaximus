@@ -13,18 +13,16 @@ export const AMBIENTES = ["tst", "hom", "prod"] as const;
 export type Ambiente = (typeof AMBIENTES)[number];
 
 /** O caminho `/wsagendei` faz parte da base (confirmado em uso real). */
-const AGENDEI: Record<Exclude<Ambiente, "prod">, string> = {
+const AGENDEI: Record<Ambiente, string> = {
   tst: "https://tst.agendei.com.br/wsagendei",
   hom: "https://hom.agendei.com.br/wsagendei",
+  prod: "https://dentalkids.agendei.com.br/wsagendei",
 };
 const PERSONALEASY = "https://prsrb.onrender.com/v1/rpc";
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
-/**
- * A Agendei ainda não confirmou o endereço de produção; até lá o ambiente
- * `prod` existe no banco e na lista, mas não é selecionável nem chamável.
- */
-export function ambienteDisponivel(ambiente: string): ambiente is Exclude<Ambiente, "prod"> {
+/** Ambiente com endereço conhecido neste arquivo — os três, desde que a Agendei informou o de produção. */
+export function ambienteDisponivel(ambiente: string): ambiente is Ambiente {
   return Object.hasOwn(AGENDEI, ambiente);
 }
 export function ambienteValido(valor: unknown): valor is Ambiente {

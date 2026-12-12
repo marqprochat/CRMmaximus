@@ -928,6 +928,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "Ambiente de HOMOLOGAÇÃO da API Agendei (EasyDental), endereço FIXO de `lib/easydental/ambientes.ts`: só é chamado com o módulo `easydental` instalado e a empresa tendo escolhido este ambiente. Não há campo para URL livre.",
   },
+  "dentalkids.agendei.com.br": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "Ambiente de PRODUÇÃO da API Agendei (EasyDental) da clínica que opera ESTA instalação (Dental Kids), endereço FIXO de `lib/easydental/ambientes.ts`: só é chamado com o módulo `easydental` instalado e a empresa tendo escolhido o ambiente Produção na tela. Não há campo para URL livre, então a credencial não tem como ir a outro destino. Decisão do dono da instalação, que informou o endereço (2026-12-12); a produção da Agendei é um subdomínio por clínica, e quem revender este fork para outra clínica precisa trocar este host.",
+  },
   "prsrb.onrender.com": {
     categoria: "FORNECEDOR",
     motivo:
