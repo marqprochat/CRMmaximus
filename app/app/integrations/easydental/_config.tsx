@@ -208,7 +208,7 @@ export function EasyDentalConfig({
                   options={[
                     { value: "tst", label: t("Testes") },
                     { value: "hom", label: t("Homologação") },
-                    { value: "prod", label: t("Produção (ainda indisponível)"), disabled: true },
+                    { value: "prod", label: t("Produção") },
                   ]}
                 />
                 <Field label={t("Identificador do parceiro")}>

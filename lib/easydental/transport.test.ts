@@ -13,11 +13,13 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 describe("ambientes", () => {
-  it("fixa a origem por ambiente e nunca aceita produção", () => {
+  it("fixa a origem por ambiente, produção inclusive, e recusa ambiente desconhecido", () => {
     expect(baseDaAgendei("tst", undefined)).toBe("https://tst.agendei.com.br/wsagendei");
     expect(baseDaAgendei("hom", undefined)).toBe("https://hom.agendei.com.br/wsagendei");
-    expect(baseDaAgendei("prod", undefined)).toBeNull();
-    expect(ambienteDisponivel("prod")).toBe(false);
+    expect(baseDaAgendei("prod", undefined)).toBe("https://dentalkids.agendei.com.br/wsagendei");
+    expect(ambienteDisponivel("prod")).toBe(true);
+    expect(baseDaAgendei("outro", undefined)).toBeNull();
+    expect(ambienteDisponivel("outro")).toBe(false);
     expect(urlDoPersonalEasy(undefined)).toBe("https://prsrb.onrender.com/v1/rpc");
   });
   it("origem local só vale em loopback", () => {
