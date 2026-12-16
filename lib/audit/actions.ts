@@ -38,6 +38,7 @@ export const AUDIT_ACTIONS = [
   // Módulo opcional `easydental` (Agendei + PersonalEasy).
   "easydental.configured",
   "easydental.disconnected",
+  "easydental.patient_linked",
   "easydental.synced",
   "cold_call.result",
   "cold_call.script_updated",

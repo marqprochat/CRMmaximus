@@ -23947,6 +23947,62 @@ export const DICIONARIO: Traducoes = {
   "Salve a credencial primeiro. Depois confira o fuso e ative em uma ação separada.": { es: "Guarda primero la credencial. Luego revisa la zona horaria y activa en una acción aparte." },
   "Desconectar EasyDental": { es: "Desconectar EasyDental" },
   "Consultando a EasyDental…": { es: "Consultando a EasyDental…" },
+  "Confirmada": { es: "Confirmada" },
+  "Consulta EasyDental": { es: "Cita de EasyDental" },
+  "Parte da agenda não pôde ser lida agora. O que apareceu está atualizado; tente de novo em instantes.":
+    {
+      es: "Una parte de la agenda no se pudo leer ahora. Lo que apareció está actualizado; inténtelo de nuevo en unos instantes.",
+    },
+  "Lidas da Agendei a cada 10 minutos. A agenda da EasyDental é a fonte: aqui você só consulta.": {
+    es: "Se leen de Agendei cada 10 minutos. La agenda de EasyDental es la fuente: aquí solo se consulta.",
+  },
+  "Próximas consultas": { es: "Próximas citas" },
+  "Nenhuma consulta futura.": { es: "Ninguna cita futura." },
+  "Histórico recente": { es: "Historial reciente" },
+  "Nenhuma consulta passada lida ainda.": { es: "Aún no se leyó ninguna cita pasada." },
+  "Escolha um contato acima para ver os pacientes da EasyDental ligados a ele.": {
+    es: "Elija un contacto arriba para ver los pacientes de EasyDental vinculados a él.",
+  },
+  "Paciente vinculado. A agenda dele ainda não foi lida por completo: use Atualizar agora.": {
+    es: "Paciente vinculado. Su agenda aún no se leyó por completo: use Actualizar ahora.",
+  },
+  "Pacientes ligados a este contato": { es: "Pacientes vinculados a este contacto" },
+  "O vínculo é feito por uma pessoa: o CRM nunca adivinha quem é o paciente.": {
+    es: "El vínculo lo hace una persona: el CRM nunca adivina quién es el paciente.",
+  },
+  "Nenhum paciente vinculado a este contato ainda.": {
+    es: "Ningún paciente vinculado a este contacto todavía.",
+  },
+  "Paciente nº": { es: "Paciente n.º" },
+  "Procurar paciente na EasyDental": { es: "Buscar paciente en EasyDental" },
+  "A busca usa o telefone cadastrado neste contato. Nada é cadastrado na EasyDental.": {
+    es: "La búsqueda usa el teléfono registrado en este contacto. No se registra nada en EasyDental.",
+  },
+  "Procurar pelo telefone do contato": { es: "Buscar por el teléfono del contacto" },
+  "Nenhum paciente com este telefone na EasyDental. Se o paciente existe com outro número, peça à gestão o vínculo manual.":
+    {
+      es: "Ningún paciente con este teléfono en EasyDental. Si el paciente existe con otro número, pida a la gestión el vínculo manual.",
+    },
+  "Nascimento:": { es: "Nacimiento:" },
+  "CPF:": { es: "CPF:" },
+  "Já está ligado a outro contato.": { es: "Ya está vinculado a otro contacto." },
+  "Já vinculado": { es: "Ya vinculado" },
+  "Vincular a este contato": { es: "Vincular a este contacto" },
+  "Vínculo manual (gestão)": { es: "Vínculo manual (gestión)" },
+  "Para o paciente que não aparece pelo telefone. Confira o número no cadastro da EasyDental antes de vincular: o CRM não valida este número.":
+    {
+      es: "Para el paciente que no aparece por teléfono. Verifique el número en el registro de EasyDental antes de vincular: el CRM no valida este número.",
+    },
+  "Número do paciente na EasyDental": { es: "Número del paciente en EasyDental" },
+  "Vincular manualmente": { es: "Vincular manualmente" },
+  "Contato:": { es: "Contacto:" },
+  "Contato no CRM": { es: "Contacto en el CRM" },
+  "Nenhum contato encontrado. Cadastre o contato em Contatos para fazer o vínculo.": {
+    es: "Ningún contacto encontrado. Registre el contacto en Contactos para hacer el vínculo.",
+  },
+  "Escolha o contato. O vínculo com o paciente da EasyDental é sempre explícito.": {
+    es: "Elija el contacto. El vínculo con el paciente de EasyDental es siempre explícito.",
+  },
   "A agenda da EasyDental aparece no CRM: pacientes, vagas e consultas vêm de lá, e a equipe e a IA marcam pela EasyDental.": { es: "La agenda de EasyDental aparece en el CRM: pacientes, horarios y citas vienen de allá, y el equipo y la IA agendan por EasyDental." },
   "Ligue o CRM à agenda da EasyDental: pacientes, vagas e consultas.": { es: "Conecta el CRM a la agenda de EasyDental: pacientes, horarios y citas." },
   // Módulo opcional Amigo (#4227, etapa 2): a tela de integração e o aviso na agenda.

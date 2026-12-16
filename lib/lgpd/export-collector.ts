@@ -8,10 +8,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { agenteAtende } from "@/lib/ai/agents/no-ar";
-import {
-  art15DoControlador,
-  type Art15DoControlador,
-} from "@/lib/legal/art15";
+import { art15DoControlador, type Art15DoControlador } from "@/lib/legal/art15";
 import {
   citacaoDaLei,
   PAIS_PADRAO,
@@ -21,7 +18,11 @@ import {
 } from "@/lib/legal/perfil-do-pais";
 import { logger } from "@/lib/logger";
 import { textoLegivelDeMencao } from "@/lib/notifications/mentions";
-import { camposLegiveis, perguntasDosGrafos, type CampoLegivel } from "@/lib/lgpd/campos-personalizados";
+import {
+  camposLegiveis,
+  perguntasDosGrafos,
+  type CampoLegivel,
+} from "@/lib/lgpd/campos-personalizados";
 import { maskPhone } from "@/lib/lgpd/mask";
 import { phoneLookupVariants } from "@/lib/channels/phone-variants";
 import type { Json } from "@/lib/database.types";
@@ -815,10 +816,27 @@ export interface ExportPayload {
   honorarios_contratos: HonorariosContratoRow[];
   honorarios_parcelas: HonorariosParcelaRow[];
   /** Módulo opcional; o coletor atual inclui vazio se não instalado. Payloads antigos podem não conter a seção. */
-  cadencias_inscricoes?: { id: string; cadence_id: string; lead_id: string; status: string; motivo_parada: string | null; rastreio_consentido: boolean; consentimento_em: string | null; emails_enviados: number; aberturas: number; created_at: string; concluida_em: string | null; parada_em: string | null }[];
+  cadencias_inscricoes?: {
+    id: string;
+    cadence_id: string;
+    lead_id: string;
+    status: string;
+    motivo_parada: string | null;
+    rastreio_consentido: boolean;
+    consentimento_em: string | null;
+    emails_enviados: number;
+    aberturas: number;
+    created_at: string;
+    concluida_em: string | null;
+    parada_em: string | null;
+  }[];
   cadencias_eventos?: { id: string; enrollment_id: string; tipo: string; created_at: string }[];
   /** Módulo `amigo` (#4227): o vínculo do titular com o cadastro de paciente no sistema da clínica. */
   amigo_vinculos?: { connection_id: string; patient_id: number; lead_id: string | null }[];
+  /** Módulo `easydental`: o vínculo do titular com o paciente da clínica na Agendei (só ids, sem CPF nem nome). */
+  easydental_vinculos?: { connection_id: string; id_paciente: number; lead_id: string | null }[];
+  /** Módulo `easydental`: reservas de horário em andamento para o paciente dele (sem o token da reserva). */
+  easydental_reservas?: { connection_id: string; id_paciente: number; expires_at: string }[];
   lead_field_proposals: LeadFieldProposalRow[];
   orders: OrderRow[];
   activities: ActivityRow[];
@@ -1267,7 +1285,8 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
   // Sai em todo país (`corpoDaCopiaCompleta`, doc 110, 2A).
   const secoes_no_limite: string[] = [];
   const conferirTeto = (secao: string, linhas: readonly unknown[] | null, teto: number) => {
-    if ((linhas?.length ?? 0) >= teto && !secoes_no_limite.includes(secao)) secoes_no_limite.push(secao);
+    if ((linhas?.length ?? 0) >= teto && !secoes_no_limite.includes(secao))
+      secoes_no_limite.push(secao);
   };
 
   // Contact snapshot (PII intentionally retained — this report is the data
@@ -1291,7 +1310,9 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     }
     if (data) {
       const customFields =
-        data.custom_fields && typeof data.custom_fields === "object" && !Array.isArray(data.custom_fields)
+        data.custom_fields &&
+        typeof data.custom_fields === "object" &&
+        !Array.isArray(data.custom_fields)
           ? (data.custom_fields as Record<string, unknown>)
           : {};
       // Os rótulos vêm das perguntas dos roteiros que o contato percorreu. Duas
@@ -1306,7 +1327,9 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
         .order("started_at", { ascending: false })
         .limit(50);
       const versaoIds = [
-        ...new Set((inscricoes ?? []).flatMap((r) => (r.version_id ? [r.version_id as string] : []))),
+        ...new Set(
+          (inscricoes ?? []).flatMap((r) => (r.version_id ? [r.version_id as string] : [])),
+        ),
       ];
       if (versaoIds.length > 0 && !inscricoesErr) {
         const { data: versoes, error: versoesErr } = await admin
@@ -1315,7 +1338,10 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
           .eq("organization_id", organizationId)
           .in("id", versaoIds);
         if (versoesErr) {
-          logger.warn("[lgpd-export-worker] roteiros load failed", { request_id: requestId, error: versoesErr.message });
+          logger.warn("[lgpd-export-worker] roteiros load failed", {
+            request_id: requestId,
+            error: versoesErr.message,
+          });
         }
         const porId = new Map((versoes ?? []).map((v) => [v.id as string, v.graph]));
         for (const id of versaoIds) grafos.push(porId.get(id)); // o mais recente primeiro
@@ -1512,7 +1538,9 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
 
     const { data, error } = await admin
       .from("messages")
-      .select("id, conversation_id, direction, type, status, body, media_url, media_derived_text, sent_at, created_at")
+      .select(
+        "id, conversation_id, direction, type, status, body, media_url, media_derived_text, sent_at, created_at",
+      )
       .eq("organization_id", organizationId)
       .eq("contact_id", contactId)
       .order("created_at", { ascending: false })
@@ -1683,23 +1711,41 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
   if (contactId) {
     // O registro, não o cache de schema do PostgREST, diz se o módulo existe.
     // Suspenso também exporta: privacidade nunca depende do recurso ligado.
-    const { data: moduloCadencias, error: erroModulo } = await admin.from("modulos_instalados").select("modulo").eq("modulo", "cadencias").maybeSingle();
+    const { data: moduloCadencias, error: erroModulo } = await admin
+      .from("modulos_instalados")
+      .select("modulo")
+      .eq("modulo", "cadencias")
+      .maybeSingle();
     if (erroModulo) throw new Error("cadencias_export_module_read_failed");
     if (moduloCadencias) {
       cadenciasInstaladas = true;
-      const { data: inscricoesCadencia, error: erroCadencias } = await admin.from("email_cadence_enrollments")
-        .select("id, cadence_id, lead_id, status, motivo_parada, rastreio_consentido, consentimento_em, emails_enviados, aberturas, created_at, concluida_em, parada_em")
-        .eq("organization_id", organizationId).eq("contact_id", contactId).order("created_at", { ascending: false }).limit(500);
+      const { data: inscricoesCadencia, error: erroCadencias } = await admin
+        .from("email_cadence_enrollments")
+        .select(
+          "id, cadence_id, lead_id, status, motivo_parada, rastreio_consentido, consentimento_em, emails_enviados, aberturas, created_at, concluida_em, parada_em",
+        )
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .order("created_at", { ascending: false })
+        .limit(500);
       if (erroCadencias) throw new Error("cadencias_export_load_failed");
       if (inscricoesCadencia) {
         conferirTeto("cadencias_inscricoes", inscricoesCadencia, 500);
         cadencias_inscricoes = inscricoesCadencia;
         const ids = inscricoesCadencia.map((i) => i.id);
         if (ids.length > 0) {
-          const { data: eventos, error: erroEventos } = await admin.from("email_cadence_events").select("id, enrollment_id, tipo, created_at")
-            .eq("organization_id", organizationId).in("enrollment_id", ids).order("created_at", { ascending: false }).limit(500);
+          const { data: eventos, error: erroEventos } = await admin
+            .from("email_cadence_events")
+            .select("id, enrollment_id, tipo, created_at")
+            .eq("organization_id", organizationId)
+            .in("enrollment_id", ids)
+            .order("created_at", { ascending: false })
+            .limit(500);
           if (erroEventos) throw new Error("cadencias_events_export_load_failed");
-          if (eventos) { conferirTeto("cadencias_eventos", eventos, 500); cadencias_eventos = eventos; }
+          if (eventos) {
+            conferirTeto("cadencias_eventos", eventos, 500);
+            cadencias_eventos = eventos;
+          }
         }
       }
     }
@@ -1712,15 +1758,66 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
   let amigoInstalado = false;
   let amigo_vinculos: NonNullable<ExportPayload["amigo_vinculos"]> = [];
   if (contactId) {
-    const { data: moduloAmigo, error: erroModuloAmigo } = await admin.from("modulos_instalados").select("modulo").eq("modulo", "amigo").maybeSingle();
+    const { data: moduloAmigo, error: erroModuloAmigo } = await admin
+      .from("modulos_instalados")
+      .select("modulo")
+      .eq("modulo", "amigo")
+      .maybeSingle();
     if (erroModuloAmigo) throw new Error("amigo_export_module_read_failed");
     if (moduloAmigo) {
       amigoInstalado = true;
-      const { data: vinculos, error: erroVinculos } = await admin.from("amigo_patient_links")
+      const { data: vinculos, error: erroVinculos } = await admin
+        .from("amigo_patient_links")
         .select("connection_id, patient_id, lead_id")
-        .eq("organization_id", organizationId).eq("contact_id", contactId).limit(500);
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .limit(500);
       if (erroVinculos) throw new Error("amigo_export_load_failed");
-      if (vinculos) { conferirTeto("amigo_vinculos", vinculos, 500); amigo_vinculos = vinculos; }
+      if (vinculos) {
+        conferirTeto("amigo_vinculos", vinculos, 500);
+        amigo_vinculos = vinculos;
+      }
+    }
+  }
+
+  // Módulo `easydental`, pelo mesmo caminho do Amigo: o REGISTRO diz se o módulo
+  // existe; ausente, a chave nem aparece e as tabelas nem são consultadas. O que a
+  // anonimização apaga (vínculo e reservas) é o que o acesso entrega. Só ids: o
+  // cadastro do paciente mora na Agendei, e o token da reserva é segredo (cifrado).
+  let easydentalInstalado = false;
+  let easydental_vinculos: NonNullable<ExportPayload["easydental_vinculos"]> = [];
+  let easydental_reservas: NonNullable<ExportPayload["easydental_reservas"]> = [];
+  if (contactId) {
+    const { data: moduloEasyDental, error: erroModuloEasyDental } = await admin
+      .from("modulos_instalados")
+      .select("modulo")
+      .eq("modulo", "easydental")
+      .maybeSingle();
+    if (erroModuloEasyDental) throw new Error("easydental_export_module_read_failed");
+    if (moduloEasyDental) {
+      easydentalInstalado = true;
+      const { data: vinculosED, error: erroVinculosED } = await admin
+        .from("easydental_patient_links")
+        .select("connection_id, id_paciente, lead_id")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .limit(500);
+      if (erroVinculosED) throw new Error("easydental_export_load_failed");
+      if (vinculosED) {
+        conferirTeto("easydental_vinculos", vinculosED, 500);
+        easydental_vinculos = vinculosED;
+      }
+      const { data: reservasED, error: erroReservasED } = await admin
+        .from("easydental_reservas")
+        .select("connection_id, id_paciente, expires_at")
+        .eq("organization_id", organizationId)
+        .eq("contact_id", contactId)
+        .limit(500);
+      if (erroReservasED) throw new Error("easydental_export_load_failed");
+      if (reservasED) {
+        conferirTeto("easydental_reservas", reservasED, 500);
+        easydental_reservas = reservasED;
+      }
     }
   }
 
@@ -1816,7 +1913,10 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
       .order("created_at", { ascending: false })
       .limit(500);
     if (pedidos.error) {
-      logger.warn("[lgpd-export-worker] mcp_oauth_pedidos load failed", { request_id: requestId, error: pedidos.error.message });
+      logger.warn("[lgpd-export-worker] mcp_oauth_pedidos load failed", {
+        request_id: requestId,
+        error: pedidos.error.message,
+      });
     } else if (pedidos.data) {
       conferirTeto("mcp_pedidos_de_acesso", pedidos.data, 500);
       mcpPedidos = (pedidos.data as Array<Record<string, unknown>>).map((l) => ({
@@ -1834,7 +1934,10 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
       .eq("contact_id", contactId)
       .limit(500);
     if (acessos.error) {
-      logger.warn("[lgpd-export-worker] contato_mcp_credenciais load failed", { request_id: requestId, error: acessos.error.message });
+      logger.warn("[lgpd-export-worker] contato_mcp_credenciais load failed", {
+        request_id: requestId,
+        error: acessos.error.message,
+      });
     } else if (acessos.data) {
       conferirTeto("mcp_acessos", acessos.data, 500);
       mcpAcessos = (acessos.data as Array<Record<string, unknown>>).map((l) => ({
@@ -2001,7 +2104,11 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
       .from("import_rows")
       .select("id, batch_id, row_number, status, raw_data, normalized_data, error, created_at")
       .eq("organization_id", organizationId)
-      .or(personId ? `contact_id.eq.${contactId},person_id.eq.${personId}` : `contact_id.eq.${contactId}`)
+      .or(
+        personId
+          ? `contact_id.eq.${contactId},person_id.eq.${personId}`
+          : `contact_id.eq.${contactId}`,
+      )
       .order("created_at", { ascending: false })
       .limit(500);
     if (eL) throw eL;
@@ -2201,7 +2308,9 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     if (!busca) continue;
     const { data, error } = await admin
       .from("messages")
-      .select("id, conversation_id, direction, type, status, body, media_url, media_derived_text, sent_at, created_at")
+      .select(
+        "id, conversation_id, direction, type, status, body, media_url, media_derived_text, sent_at, created_at",
+      )
       .eq("organization_id", organizationId)
       .in(busca.campo, busca.valores)
       .order("created_at", { ascending: false })
@@ -2229,7 +2338,9 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
       });
     }
   }
-  const group_messages_authored = [...porId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const group_messages_authored = [...porId.values()].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
+  );
 
   // Captação por webhook — a MESMA classe do bloco acima, achada pelo gate.
   let webhook_captures: CaptureRow[] = [];
@@ -2382,10 +2493,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     // parâmetro: `tests/unit/lgpd-exporta-o-que-redige.test.ts` só reconhece a
     // tabela exportada pelo literal, e um `.from(tabela)` a deixava invisível.
     const lePaginado = async (
-      pagina: (
-        de: number,
-        ate: number,
-      ) => PromiseLike<{ data: unknown[] | null; error: unknown }>,
+      pagina: (de: number, ate: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>,
     ): Promise<Record<string, unknown>[]> => {
       const linhas: Record<string, unknown>[] = [];
       for (let offset = 0; ; offset += 500) {
@@ -2567,7 +2675,9 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
         // UM literal, sem concatenação: o supabase-js lê a lista de colunas do
         // TIPO da string para inferir a linha, e `"a" + "b"` vira `string` —
         // a linha volta como `GenericStringError` e o `push` não compila.
-        .select("id, conversation_id, caso_id, motor, origem, motivo_codigo, title, body, notes, content, tentativas, cliente_avisado, aviso_motivo_codigo, criado_em, reconhecido_em")
+        .select(
+          "id, conversation_id, caso_id, motor, origem, motivo_codigo, title, body, notes, content, tentativas, cliente_avisado, aviso_motivo_codigo, criado_em, reconhecido_em",
+        )
         .eq("organization_id", organizationId)
         .eq("contact_id", contactId)
         .order("id")
@@ -2614,7 +2724,9 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
           // Literal, sem concatenação: o supabase-js lê as colunas do TIPO da
           // string para inferir a linha, e string montada volta como
           // `GenericStringError` e não compila (mesma pegadinha logo acima).
-          .select("id, conversation_id, body, media_storage_path, media_mime, media_size_bytes, created_at, created_by_name")
+          .select(
+            "id, conversation_id, body, media_storage_path, media_mime, media_size_bytes, created_at, created_by_name",
+          )
           .eq("organization_id", organizationId)
           .in("conversation_id", conversationIds.slice(batch, batch + refBatchSize))
           .order("id")
@@ -2622,7 +2734,9 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
         if (error) throw error;
         // Corpo legível: o token de menção (#2372) leva o UUID do atendente,
         // que não é dado do titular.
-        conversation_notes.push(...(data ?? []).map((n) => ({ ...n, body: textoLegivelDeMencao(n.body) })));
+        conversation_notes.push(
+          ...(data ?? []).map((n) => ({ ...n, body: textoLegivelDeMencao(n.body) })),
+        );
         if (!data || data.length < pageSize) break;
       }
     }
@@ -2773,6 +2887,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     // (inclusive suspenso), entrega suas seções, mesmo sem linhas do titular.
     ...(cadenciasInstaladas ? { cadencias_inscricoes, cadencias_eventos } : {}),
     ...(amigoInstalado ? { amigo_vinculos } : {}),
+    ...(easydentalInstalado ? { easydental_vinculos, easydental_reservas } : {}),
     orders,
     activities,
     checkpoints,
@@ -2873,8 +2988,7 @@ async function descreveDecisoesAutomatizadas(
   if (noAr.length === 0) {
     return "Não há assistente de IA a responder às suas mensagens nesta organização.";
   }
-  const nomes = (modo: string) =>
-    noAr.filter((a) => a.operation_mode === modo).map((a) => a.name);
+  const nomes = (modo: string) => noAr.filter((a) => a.operation_mode === modo).map((a) => a.name);
   const automaticos = nomes("automatic");
   const assistidos = nomes("assisted");
   const frases: string[] = [];
