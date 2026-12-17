@@ -1,22 +1,37 @@
 "use client";
-import { useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
+import Link from "next/link";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import type { EasyDentalSafeConfig } from "@/lib/easydental/store";
 import { pinEasyDentalConnection } from "./_api";
 import { EasyDentalConfig } from "./_config";
+import { ContactPicker, type ContactChoice } from "./_contacts";
+import { EasyDentalPatients } from "./_patients";
+import type { Tab } from "./_types";
+import { Panel } from "./_ui";
 
 export function EasyDentalClient({
   initialConfig,
   canConfigure,
+  canManage = false,
+  initialTab = "config",
+  initialContactId,
 }: {
   initialConfig: EasyDentalSafeConfig;
   canConfigure: boolean;
+  canManage?: boolean;
+  initialTab?: Tab;
+  initialContactId?: string;
 }) {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const [config, setConfig] = useState(initialConfig);
   useLayoutEffect(() => pinEasyDentalConnection(config.connection_id), [config.connection_id]);
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const [contact, setContact] = useState<ContactChoice | null>(null);
+  const selectContact = useCallback((value: ContactChoice | null) => setContact(value), []);
   return (
     <div className="w-full min-w-0 space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -61,7 +76,47 @@ export function EasyDentalClient({
           )}
         </div>
       )}
-      <EasyDentalConfig config={config} canConfigure={canConfigure} onChange={setConfig} />
+      <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+        <TabsList>
+          <TabsTrigger value="config">{t("Configuração")}</TabsTrigger>
+          <TabsTrigger value="pacientes">{t("Pacientes")}</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <section hidden={tab !== "config"} className="min-w-0 space-y-6">
+        <EasyDentalConfig config={config} canConfigure={canConfigure} onChange={setConfig} />
+      </section>
+      <section hidden={tab !== "pacientes"} className="min-w-0 space-y-6">
+        {!config.configured ? (
+          <Panel title={t("Conexão necessária")}>
+            <p className="text-sm">
+              {t(
+                "Um administrador precisa salvar e testar o token na aba Configuração para acessar estes recursos.",
+              )}
+            </p>
+          </Panel>
+        ) : (
+          <>
+            <Panel
+              title={t("Contexto do atendimento")}
+              description={t(
+                "Escolha o contato. O vínculo com o paciente da EasyDental é sempre explícito.",
+              )}
+            >
+              <ContactPicker
+                selected={contact}
+                onSelect={selectContact}
+                {...(initialContactId ? { initialContactId } : {})}
+              />
+              {contact && (
+                <Link className="text-sm underline" href={`/app/contacts/${contact.id}`}>
+                  {t("Voltar à ficha do contato")}
+                </Link>
+              )}
+            </Panel>
+            <EasyDentalPatients config={config} contact={contact} canManage={canManage} />
+          </>
+        )}
+      </section>
     </div>
   );
 }

@@ -27,7 +27,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ALFABETO_DO_NOME_NO_STORAGE } from "@/lib/ai/skills/package";
-import { TETO_NOME_DE_SESSAO_WAHA, nomeCurtoDaSessao, nomeDaSessaoNovo } from "@/lib/channels/nome-da-sessao";
+import {
+  TETO_NOME_DE_SESSAO_WAHA,
+  nomeCurtoDaSessao,
+  nomeDaSessaoNovo,
+} from "@/lib/channels/nome-da-sessao";
 import { randomId } from "@/lib/random-id";
 import { nomeDaSessaoDeVoz } from "@/lib/wacalls/nome-da-sessao";
 
@@ -83,7 +87,15 @@ const FRONTEIRAS: Fronteira[] = [
       "https://supabase.com/docs/guides/storage/uploads/file-limits — seção «File name restrictions»",
     lacuna:
       "a mesma página documenta o alfabeto do nome de arquivo e não documenta teto de comprimento da chave. Forma entra no teste; número, não.",
-    medir: () => [ORG, VERSAO, "minha skill", "SKILL.md", "assets", "referencia.md", "externa-0123456789abcdef.jpg"],
+    medir: () => [
+      ORG,
+      VERSAO,
+      "minha skill",
+      "SKILL.md",
+      "assets",
+      "referencia.md",
+      "externa-0123456789abcdef.jpg",
+    ],
   },
   {
     id: "api.idempotency-key",
@@ -172,7 +184,10 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // `${tenant}/${conversa}/externa-<16 hex do conteúdo>.jpg|png|webp`. Os dois ids vêm do turno
   // e são conferidos como segmento simples (sem `/`, `\`, `.` nem `..`) antes de montar a chave;
   // o nome sai do hash dos bytes e a extensão de uma lista de três.
-  { arquivo: "lib/agent-engine/agent/baixar-imagem-segura.ts", fronteira: "storage.chave-de-objeto" },
+  {
+    arquivo: "lib/agent-engine/agent/baixar-imagem-segura.ts",
+    fronteira: "storage.chave-de-objeto",
+  },
   { arquivo: "lib/ai/skills/install.ts", fronteira: "storage.chave-de-objeto" },
   // Herança de arquivos do pacote no save textual (#2047): a chave é montada
   // com os MESMOS pedaços do install — org (uuid do JWT), name (vem da
@@ -185,8 +200,14 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // aqui (`${orgId}/templates/${templateId}/uuid.jpg|png`) — a forma é a mesma do
   // registro acima: UUID v4 de alfabeto ASCII + `.jpg`/`.png` conhecido pela
   // ASSINATURA dos bytes, nunca pelo content-type que o cliente diz.
-  { arquivo: "app/api/v1/message-templates/[id]/midias/route.ts", fronteira: "storage.chave-de-objeto" },
-  { arquivo: "app/api/v1/products/[id]/ai-presentation/audio/route.ts", fronteira: "storage.chave-de-objeto" },
+  {
+    arquivo: "app/api/v1/message-templates/[id]/midias/route.ts",
+    fronteira: "storage.chave-de-objeto",
+  },
+  {
+    arquivo: "app/api/v1/products/[id]/ai-presentation/audio/route.ts",
+    fronteira: "storage.chave-de-objeto",
+  },
   { arquivo: "app/api/v1/cron/contact-avatars/route.ts", fronteira: "storage.chave-de-objeto" },
   // A foto que a EQUIPE põe no contato: `{org}/avatars/manual/{uuid}.{jpg|png}`.
   // Org e uuid nossos — o nome do arquivo que o operador escolheu nunca entra na
@@ -211,7 +232,10 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   { arquivo: "lib/messaging/media/upload-da-conversa.ts", fronteira: "storage.chave-de-objeto" },
   // O anexo da nota interna (#1863, F3): MESMO molde de chave da rota irmã
   // (`{org}/{conversa}/note-{uuid}.{ext}`), bucket próprio `internal-media`.
-  { arquivo: "app/api/v1/conversations/[id]/notes/media/route.ts", fronteira: "storage.chave-de-objeto" },
+  {
+    arquivo: "app/api/v1/conversations/[id]/notes/media/route.ts",
+    fronteira: "storage.chave-de-objeto",
+  },
   // O anexo de lead (#2829): anexo em campo customizado do lead, bucket `internal-media`.
   { arquivo: "app/api/v1/leads/[id]/attachments/route.ts", fronteira: "storage.chave-de-objeto" },
   // O material da empresa (#5326): bucket próprio `crm-materiais` e o MESMO molde
@@ -222,9 +246,15 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // (415 ANTES do upload). Quem lê reconfere a mesma forma em
   // `materialPertenceAOrganizacao` (`FORMA_DO_ARQUIVO`, `lib/materiais`).
   { arquivo: "app/api/v1/materiais/route.ts", fronteira: "storage.chave-de-objeto" },
-  { arquivo: "app/api/v1/ai/knowledge/sources/upload/route.ts", fronteira: "storage.chave-de-objeto" },
+  {
+    arquivo: "app/api/v1/ai/knowledge/sources/upload/route.ts",
+    fronteira: "storage.chave-de-objeto",
+  },
   { arquivo: "app/api/v1/ai/knowledge/sources/route.ts", fronteira: "storage.chave-de-objeto" },
-  { arquivo: "app/api/v1/ai/knowledge/sources/[id]/texto/route.ts", fronteira: "storage.chave-de-objeto" },
+  {
+    arquivo: "app/api/v1/ai/knowledge/sources/[id]/texto/route.ts",
+    fronteira: "storage.chave-de-objeto",
+  },
   // O anexo do passo de follow-up (#5277): `{org}/followups/<uuid>.<ext>`, org do
   // requireRole, uuid nascido na rota e extensão da lista fechada. O nome do
   // arquivo do usuário não entra na chave.
@@ -251,24 +281,83 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // na chave, só volta como rótulo de exibição.
   { arquivo: "app/api/v1/campaigns/midia/route.ts", fronteira: "storage.chave-de-objeto" },
   // Chave de idempotência: os geradores (manda UUID) e os validadores (exige UUID).
-  { arquivo: "app/onboarding/connect-whatsapp/_client.tsx", fronteira: "api.idempotency-key", papel: "gerador" },
-  { arquivo: "components/extensions/ExtensionsManager.tsx", fronteira: "api.idempotency-key", papel: "gerador" },
-  { arquivo: "components/modulos/ModulosManager.tsx", fronteira: "api.idempotency-key", papel: "gerador" },
+  {
+    arquivo: "app/onboarding/connect-whatsapp/_client.tsx",
+    fronteira: "api.idempotency-key",
+    papel: "gerador",
+  },
+  {
+    arquivo: "components/extensions/ExtensionsManager.tsx",
+    fronteira: "api.idempotency-key",
+    papel: "gerador",
+  },
+  {
+    arquivo: "components/modulos/ModulosManager.tsx",
+    fronteira: "api.idempotency-key",
+    papel: "gerador",
+  },
   { arquivo: "hooks/ai/useSkills.ts", fronteira: "api.idempotency-key", papel: "gerador" },
-  { arquivo: "hooks/contacts/useImportContacts.ts", fronteira: "api.idempotency-key", papel: "gerador" },
-  { arquivo: "hooks/contacts/useImportWhatsAppLabels.ts", fronteira: "api.idempotency-key", papel: "gerador" },
-  { arquivo: "hooks/contacts/useSyncPhoneContacts.ts", fronteira: "api.idempotency-key", papel: "gerador" },
+  {
+    arquivo: "hooks/contacts/useImportContacts.ts",
+    fronteira: "api.idempotency-key",
+    papel: "gerador",
+  },
+  {
+    arquivo: "hooks/contacts/useImportWhatsAppLabels.ts",
+    fronteira: "api.idempotency-key",
+    papel: "gerador",
+  },
+  {
+    arquivo: "hooks/contacts/useSyncPhoneContacts.ts",
+    fronteira: "api.idempotency-key",
+    papel: "gerador",
+  },
   { arquivo: "lib/api/client.ts", fronteira: "api.idempotency-key", papel: "gerador" },
   { arquivo: "lib/api/idempotency.ts", fronteira: "api.idempotency-key", papel: "validador" },
   { arquivo: "lib/extensions/http.ts", fronteira: "api.idempotency-key", papel: "validador" },
-  { arquivo: "app/api/v1/agencia/clientes/route.ts", fronteira: "api.idempotency-key", papel: "validador" },
-  { arquivo: "app/api/v1/admin/tenants/route.ts", fronteira: "api.idempotency-key", papel: "validador" },
-  { arquivo: "app/api/v1/channel-sessions/route.ts", fronteira: "api.idempotency-key", papel: "validador" },
-  { arquivo: "app/api/v1/lgpd/requests/[id]/approve/route.ts", fronteira: "api.idempotency-key", papel: "validador" },
-  { arquivo: "app/api/v1/onboarding/whatsapp/session/route.ts", fronteira: "api.idempotency-key", papel: "validador" },
+  {
+    arquivo: "app/api/v1/agencia/clientes/route.ts",
+    fronteira: "api.idempotency-key",
+    papel: "validador",
+  },
+  {
+    arquivo: "app/api/v1/admin/tenants/route.ts",
+    fronteira: "api.idempotency-key",
+    papel: "validador",
+  },
+  {
+    arquivo: "app/api/v1/channel-sessions/route.ts",
+    fronteira: "api.idempotency-key",
+    papel: "validador",
+  },
+  {
+    arquivo: "app/api/v1/lgpd/requests/[id]/approve/route.ts",
+    fronteira: "api.idempotency-key",
+    papel: "validador",
+  },
+  {
+    arquivo: "app/api/v1/onboarding/whatsapp/session/route.ts",
+    fronteira: "api.idempotency-key",
+    papel: "validador",
+  },
   // Módulo `amigo` (#4227): a tela gera a chave e a rota de operações a valida.
-  { arquivo: "app/app/integrations/amigo/_api.ts", fronteira: "api.idempotency-key", papel: "gerador" },
-  { arquivo: "app/api/v1/integrations/amigo/execute/route.ts", fronteira: "api.idempotency-key", papel: "validador" },
+  {
+    arquivo: "app/app/integrations/amigo/_api.ts",
+    fronteira: "api.idempotency-key",
+    papel: "gerador",
+  },
+  {
+    arquivo: "app/api/v1/integrations/amigo/execute/route.ts",
+    fronteira: "api.idempotency-key",
+    papel: "validador",
+  },
+  // Módulo `easydental`: a tela gera a chave em toda escrita. A rota que a valida chega com as
+  // escritas (fase d); até lá nenhuma rota do módulo lê o cabeçalho.
+  {
+    arquivo: "app/app/integrations/easydental/_api.ts",
+    fronteira: "api.idempotency-key",
+    papel: "gerador",
+  },
 ];
 
 describe("todo identificador que cruza fronteira cabe no que o terceiro aceita", () => {
@@ -286,10 +375,15 @@ describe("todo identificador que cruza fronteira cabe no que o terceiro aceita",
       expect(valores.length, `${f.id}: nada medido`).toBeGreaterThan(0);
       for (const v of valores) {
         if (f.teto !== null) {
-          expect(v.length, `${f.id}: ${JSON.stringify(v)} tem ${v.length}, teto ${f.teto}`).toBeLessThanOrEqual(f.teto);
+          expect(
+            v.length,
+            `${f.id}: ${JSON.stringify(v)} tem ${v.length}, teto ${f.teto}`,
+          ).toBeLessThanOrEqual(f.teto);
         }
         if (f.forma) {
-          expect(v, `${f.id}: ${JSON.stringify(v)} fora da forma que o terceiro aceita`).toMatch(f.forma as RegExp);
+          expect(v, `${f.id}: ${JSON.stringify(v)} fora da forma que o terceiro aceita`).toMatch(
+            f.forma as RegExp,
+          );
         }
       }
     });
@@ -306,7 +400,10 @@ describe("todo identificador que cruza fronteira cabe no que o terceiro aceita",
   it("o teste de banco e o teste de tela conferem a forma, pela mesma fonte", () => {
     // #686: o invariante media estabilidade; o e2e inseria `prego_` à mão e
     // passava ao lado do gerador. Os dois agora citam a validação.
-    const invariante = readFileSync(join(RAIZ, "tests", "invariants", "pre-go-live-reservation.test.ts"), "utf8");
+    const invariante = readFileSync(
+      join(RAIZ, "tests", "invariants", "pre-go-live-reservation.test.ts"),
+      "utf8",
+    );
     expect(invariante).toContain("TETO_NOME_DE_SESSAO_WAHA");
     expect(invariante).toMatch(/waha_session_name\.length\)\.toBeLessThanOrEqual/);
     const e2e = readFileSync(join(RAIZ, "tests", "e2e", "pre-go-live-whatsapp.spec.ts"), "utf8");
@@ -339,7 +436,9 @@ describe("todo identificador que cruza fronteira cabe no que o terceiro aceita",
     // O id da entrega (X-Webhook-Delivery) é uuid v5 de um namespace fixo:
     // trocar o namespace muda o id de entrega de evento já entregue.
     expect(FONTE_DO_WEBHOOK).toMatch(/const entrega = idDaEntrega\(/);
-    expect(FONTE_DO_WEBHOOK).toContain('const NAMESPACE_DA_ENTREGA = "ce410f0a-ca5e-4a06-89a0-bfe57222d74f"');
+    expect(FONTE_DO_WEBHOOK).toContain(
+      'const NAMESPACE_DA_ENTREGA = "ce410f0a-ca5e-4a06-89a0-bfe57222d74f"',
+    );
     expect("ce410f0a-ca5e-4a06-89a0-bfe57222d74f").toHaveLength(36);
   });
 
@@ -386,10 +485,14 @@ describe("a varredura é de classe: site novo de fronteira reprova", () => {
     (arquivo) => {
       const raiz = mkdtempSync(join(tmpdir(), "fronteiras-de-producao-"));
       try {
-        for (const dir of [...DIRS_DE_CODIGO, "tests/provas"]) mkdirSync(join(raiz, dir), { recursive: true });
+        for (const dir of [...DIRS_DE_CODIGO, "tests/provas"])
+          mkdirSync(join(raiz, dir), { recursive: true });
         mkdirSync(join(raiz, arquivo, ".."), { recursive: true });
         writeFileSync(join(raiz, arquivo), "armazenamento.upload('chave', bytes);\n");
-        writeFileSync(join(raiz, "tests/provas/bancada.ts"), "armazenamento.upload('fixture', bytes);\n");
+        writeFileSync(
+          join(raiz, "tests/provas/bancada.ts"),
+          "armazenamento.upload('fixture', bytes);\n",
+        );
         // Nem retirar scripts da varredura, nem ignorar scripts/provas passa.
         // O site novo permanece fora do catálogo e seria recusado pelo gate.
         expect(caminhosCom(/\.upload\(/, raiz)).toEqual([arquivo]);
@@ -402,7 +505,9 @@ describe("a varredura é de classe: site novo de fronteira reprova", () => {
 
   it("todo `.upload(` do código de produção está registrado, e na fronteira certa", () => {
     const achados = caminhosCom(/\.upload\(/);
-    const registrados = SITES.filter((s) => s.fronteira === "storage.chave-de-objeto").map((s) => s.arquivo);
+    const registrados = SITES.filter((s) => s.fronteira === "storage.chave-de-objeto").map(
+      (s) => s.arquivo,
+    );
     expect(achados.sort()).toEqual([...registrados].sort());
   });
 
@@ -410,7 +515,9 @@ describe("a varredura é de classe: site novo de fronteira reprova", () => {
     // Só o cabeçalho como tal (`'Idempotency-Key'`/`"Idempotency-Key"`), não a
     // prosa dos comentários: o que cruza fronteira é o cabeçalho.
     const achados = caminhosCom(/['"]Idempotency-Key['"]/);
-    const registrados = SITES.filter((s) => s.fronteira === "api.idempotency-key").map((s) => s.arquivo);
+    const registrados = SITES.filter((s) => s.fronteira === "api.idempotency-key").map(
+      (s) => s.arquivo,
+    );
     expect(achados.sort()).toEqual([...registrados].sort());
   });
 
@@ -424,9 +531,10 @@ describe("a varredura é de classe: site novo de fronteira reprova", () => {
         const v = (expr as string).trim();
         const ehUuid = /random(Id|UUID)\(/.test(v);
         const ehVariavel = /^[A-Za-z_$][\w$.]*(\s*\?\?=.*)?$/.test(v);
-        expect(ehUuid || ehVariavel, `${arquivo}: chave literal ou forma desconhecida → ${JSON.stringify(v)}`).toBe(
-          true,
-        );
+        expect(
+          ehUuid || ehVariavel,
+          `${arquivo}: chave literal ou forma desconhecida → ${JSON.stringify(v)}`,
+        ).toBe(true);
       }
     }
   });
