@@ -92,6 +92,10 @@ export function ContactPicker({
       {!selected && results && (
         <Pick
           label={t("Escolher contato")}
+          // Sem a opção vazia, o navegador exibe o primeiro contato como se estivesse
+          // escolhido; com um resultado só, clicar nele não muda o valor, o `change`
+          // não dispara e a escolha nunca chega à tela de pacientes.
+          placeholder={t("Selecione…")}
           value=""
           options={results.map((value) => ({
             value: value.id,
