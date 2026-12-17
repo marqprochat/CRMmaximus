@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   config: vi.fn(),
   consultas: vi.fn(),
   vincular: vi.fn(),
+  desvincular: vi.fn(),
   buscar: vi.fn(),
   links: vi.fn(),
 }));
@@ -47,10 +48,11 @@ vi.mock("@/lib/easydental/store", () => ({ getEasyDentalConfig: mocks.config }))
 vi.mock("@/lib/easydental/agenda", () => ({ consultasDoContato: mocks.consultas }));
 vi.mock("@/lib/easydental/pacientes", () => ({
   vincularPaciente: mocks.vincular,
+  desvincularPaciente: mocks.desvincular,
   buscarPacientesDoContato: mocks.buscar,
 }));
 
-import { GET, POST } from "./route";
+import { DELETE, GET, POST } from "./route";
 import { GET as BUSCAR } from "../pacientes/route";
 import { EasyDentalDomainError } from "@/lib/easydental/errors";
 
@@ -63,6 +65,11 @@ const negado = { ok: false, response: new Response("proibido", { status: 403 }) 
 
 const get = (url: string, cabecalhos: Record<string, string> = {}) =>
   new Request(`http://localhost/api/v1/integrations/easydental/${url}`, { headers: cabecalhos });
+const apagar = (consulta: string, cabecalhos: Record<string, string> = {}) =>
+  new Request(`http://localhost/api/v1/integrations/easydental/links?${consulta}`, {
+    method: "DELETE",
+    headers: cabecalhos,
+  });
 const post = (corpo: unknown, cabecalhos: Record<string, string> = {}) =>
   new Request("http://localhost/api/v1/integrations/easydental/links", {
     method: "POST",
@@ -80,6 +87,7 @@ beforeEach(() => {
   mocks.consultas.mockResolvedValue({ proximas: [], historico: [], pacientes: [7] });
   mocks.links.mockResolvedValue({ data: [{ id_paciente: 7, lead_id: null }], error: null });
   mocks.vincular.mockResolvedValue({ linked: true, agenda_pendente: false });
+  mocks.desvincular.mockResolvedValue({ unlinked: true, id_paciente: 7 });
   mocks.buscar.mockResolvedValue([]);
 });
 
@@ -180,6 +188,46 @@ describe("POST /links", () => {
     const r = await POST(post({ id_paciente: 7, contact_id: contato }));
     expect(r.status).toBe(503);
     expect(JSON.stringify(await r.json())).not.toContain("hunter2");
+  });
+});
+
+describe("DELETE /links", () => {
+  const consulta = `contact_id=${contato}&id_paciente=7`;
+  it("suporte temporário só leitura: não chega ao domínio", async () => {
+    mocks.support.mockResolvedValueOnce(new Response("suporte", { status: 403 }));
+    const r = await DELETE(apagar(consulta));
+    expect(r.status).toBe(403);
+    expect(mocks.desvincular).not.toHaveBeenCalled();
+  });
+  it("sem papel de atendente ou módulo desligado: não chega ao domínio", async () => {
+    mocks.requireRole.mockResolvedValueOnce(negado);
+    expect((await DELETE(apagar(consulta))).status).toBe(403);
+    mocks.ligado.mockResolvedValueOnce(false);
+    expect((await DELETE(apagar(consulta))).status).toBe(404);
+    expect(mocks.desvincular).not.toHaveBeenCalled();
+  });
+  it("a organização vem da sessão e a conexão da tela vai junto", async () => {
+    const r = await DELETE(apagar(consulta, { "X-EasyDental-Connection": conexao }));
+    expect(r.status).toBe(200);
+    expect((await r.json()).data).toEqual({ unlinked: true, id_paciente: 7 });
+    expect(mocks.desvincular.mock.calls[0]?.[0]).toMatchObject({
+      organizationId: org,
+      userId: user,
+      role: "agent",
+      expectedConnectionId: conexao,
+    });
+    expect(mocks.desvincular.mock.calls[0]?.[1]).toEqual({ id_paciente: 7, contact_id: contato });
+  });
+  it("paciente ou contato inválido: 422, sem domínio", async () => {
+    expect((await DELETE(apagar(`contact_id=${contato}`))).status).toBe(422);
+    expect((await DELETE(apagar(`contact_id=${contato}&id_paciente=-1`))).status).toBe(422);
+    expect((await DELETE(apagar("contact_id=x&id_paciente=7"))).status).toBe(422);
+    expect(mocks.desvincular).not.toHaveBeenCalled();
+  });
+  it("contato fora do alcance: 403 antes do domínio", async () => {
+    mocks.visivel.mockReturnValue(false as never);
+    expect((await DELETE(apagar(consulta))).status).toBe(403);
+    expect(mocks.desvincular).not.toHaveBeenCalled();
   });
 });
 
