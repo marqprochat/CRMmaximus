@@ -7,6 +7,7 @@ import { easydentalRequest, errorText } from "./_api";
 import { EasyDentalAgenda } from "./_agenda";
 import type { ContactChoice } from "./_contacts";
 import { useLoad } from "./_hooks";
+import { EasyDentalVagas } from "./_vagas";
 import type { CandidatoPaciente, EasyDentalSafeConfig, LinksDoContato } from "./_types";
 import { Field, Notice, Panel } from "./_ui";
 
@@ -191,6 +192,9 @@ export function EasyDentalPatients({
             </Button>
           </form>
         </Panel>
+      )}
+      {links.data && links.data.links.length > 0 && (
+        <EasyDentalVagas contactId={contactId} pacientes={links.data.links} />
       )}
       {links.data && (
         <EasyDentalAgenda

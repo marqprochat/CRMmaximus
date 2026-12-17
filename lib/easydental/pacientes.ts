@@ -48,16 +48,16 @@ export function telefoneNacional(valor: unknown): string {
   return digitos.length >= 12 && digitos.startsWith("55") ? digitos.slice(2) : digitos;
 }
 
-function negado(mensagem = "Este contato não está disponível para você."): never {
+export function negado(mensagem = "Este contato não está disponível para você."): never {
   throw new EasyDentalDomainError("forbidden", 403, mensagem);
 }
 
-function exigirAgente(role: string) {
+export function exigirAgente(role: string) {
   if (!roleAtLeast(role, "agent"))
     negado("Seu perfil não pode acessar os pacientes da EasyDental.");
 }
 
-async function carregarContato(db: SupabaseClient, org: string, contactId: string) {
+export async function carregarContato(db: SupabaseClient, org: string, contactId: string) {
   const { data, error } = await db
     .from("contacts")
     .select("id,phone_number,is_anonymized")
@@ -68,7 +68,7 @@ async function carregarContato(db: SupabaseClient, org: string, contactId: strin
   return data as { id: string; phone_number: string | null };
 }
 
-async function carregarConexao(ctx: ContextoDePaciente): Promise<EasyDentalConnection> {
+export async function carregarConexao(ctx: ContextoDePaciente): Promise<EasyDentalConnection> {
   const conexao = await loadEasyDentalConnection(ctx.organizationId);
   if (!conexao)
     throw new EasyDentalDomainError(

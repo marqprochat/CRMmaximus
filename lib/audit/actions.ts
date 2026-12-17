@@ -39,6 +39,7 @@ export const AUDIT_ACTIONS = [
   "easydental.configured",
   "easydental.disconnected",
   "easydental.patient_linked",
+  "easydental.slots_viewed",
   "easydental.synced",
   "cold_call.result",
   "cold_call.script_updated",
