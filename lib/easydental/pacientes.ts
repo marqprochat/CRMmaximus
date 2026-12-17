@@ -138,6 +138,111 @@ export async function buscarPacientesDoContato(
   return lista.map((c) => ({ ...c, vinculado_ao_contato: por.get(c.id_paciente) ?? null }));
 }
 
+export interface EntradaDeDesvinculo {
+  id_paciente: number;
+  contact_id: string;
+}
+
+/**
+ * Desfaz o vínculo paciente ↔ contato. Nada é apagado na EasyDental: o paciente e as consultas
+ * seguem lá. Do lado do CRM, as consultas que a ligação trouxe para a agenda local deixam de
+ * apontar para o contato (e para o negócio) — é o que corrige um vínculo errado sem expor o
+ * histórico de outra pessoa.
+ *
+ * A ordem existe para o "tente de novo" funcionar: o vínculo só some por último, e o espelho
+ * só é solto depois que a agenda e os negócios foram soltos. Se parar no meio, o vínculo ainda
+ * está lá e repetir termina o trabalho.
+ */
+export async function desvincularPaciente(ctx: ContextoDePaciente, input: EntradaDeDesvinculo) {
+  exigirAgente(ctx.role);
+  const db = createAdminClient();
+  await carregarContato(db, ctx.organizationId, input.contact_id);
+  const conexao = await carregarConexao(ctx);
+  const { data: vinculo, error: erroDoVinculo } = await db
+    .from("easydental_patient_links")
+    .select("lead_id")
+    .eq("organization_id", ctx.organizationId)
+    .eq("connection_id", conexao.id)
+    .eq("id_paciente", input.id_paciente)
+    .eq("contact_id", input.contact_id)
+    .maybeSingle();
+  if (erroDoVinculo) throw new Error("Não foi possível conferir o vínculo.");
+  // Dois cliques seguidos: o segundo encontra o trabalho feito e não audita de novo.
+  if (!vinculo) return { unlinked: false, id_paciente: input.id_paciente };
+
+  const { data: espelho, error: erroDoEspelho } = await db
+    .from("easydental_appointment_links")
+    .select("appointment_id")
+    .eq("organization_id", ctx.organizationId)
+    .eq("connection_id", conexao.id)
+    .eq("id_paciente", input.id_paciente)
+    .not("appointment_id", "is", null);
+  if (erroDoEspelho) throw new Error("Não foi possível ler as consultas do paciente.");
+  const compromissos = [...new Set((espelho ?? []).map((l) => String(l.appointment_id)))];
+
+  const soltar = (mensagem: string, erro: unknown) => {
+    if (erro) throw new Error(mensagem);
+  };
+  if (compromissos.length > 0) {
+    if (vinculo.lead_id) {
+      const { error } = await db
+        .from("crm_lead_links")
+        .delete()
+        .eq("organization_id", ctx.organizationId)
+        .eq("lead_id", vinculo.lead_id)
+        .eq("target_kind", "appointment")
+        .eq("link_kind", "scheduled")
+        .in("target_id", compromissos);
+      soltar("Não foi possível soltar as consultas do negócio.", error);
+    }
+    const { error: erroDaAgenda } = await db
+      .from("calendar_appointments")
+      .update({ contact_id: null })
+      .eq("organization_id", ctx.organizationId)
+      .eq("authority", "easydental")
+      .eq("external_connection_id", conexao.id)
+      .eq("contact_id", input.contact_id)
+      .in("id", compromissos);
+    soltar("Não foi possível soltar as consultas da agenda local.", erroDaAgenda);
+    // Sem isto, ligar de novo logo depois acharia a consulta "inalterada" e não a devolveria
+    // ao contato. É o mesmo estado que a sincronização deixa para paciente sem vínculo.
+    const { error: erroDoReset } = await db
+      .from("easydental_appointment_links")
+      .update({ appointment_id: null, effects_fingerprint: null })
+      .eq("organization_id", ctx.organizationId)
+      .eq("connection_id", conexao.id)
+      .eq("id_paciente", input.id_paciente);
+    soltar("Não foi possível soltar o espelho das consultas.", erroDoReset);
+  }
+  const { error: erroAoApagar } = await db
+    .from("easydental_patient_links")
+    .delete()
+    .eq("organization_id", ctx.organizationId)
+    .eq("connection_id", conexao.id)
+    .eq("id_paciente", input.id_paciente)
+    .eq("contact_id", input.contact_id);
+  if (erroAoApagar)
+    throw new EasyDentalDomainError(
+      "easydental_unlink_failed",
+      409,
+      "Não foi possível desvincular o paciente. Tente novamente.",
+    );
+  await audit({
+    action: "easydental.patient_unlinked",
+    organizationId: ctx.organizationId,
+    actorUserId: ctx.userId,
+    resourceType: "contact",
+    resourceId: input.contact_id,
+    requestId: ctx.requestId,
+    metadata: {
+      connection_id: conexao.id,
+      id_paciente: input.id_paciente,
+      consultas_soltas: compromissos.length,
+    },
+  });
+  return { unlinked: true, id_paciente: input.id_paciente };
+}
+
 export interface EntradaDeVinculo {
   id_paciente: number;
   contact_id: string;

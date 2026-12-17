@@ -18,6 +18,7 @@ vi.mock("./agenda", () => ({ atualizarAgendaDoPaciente: mocks.agenda }));
 
 import {
   buscarPacientesDoContato,
+  desvincularPaciente,
   mascararCpf,
   telefoneNacional,
   vincularPaciente,
@@ -36,9 +37,26 @@ interface Dados {
 function bancoFalso(dados: Dados) {
   const gravados: Array<{ tabela: string; linha: unknown }> = [];
   const filtros: Array<{ tabela: string; coluna: string; valor: unknown }> = [];
+  /** `update` e `delete`, na ordem em que aconteceram (com os filtros daquela chamada). */
+  const escritas: Array<{
+    tabela: string;
+    operacao: "update" | "delete";
+    linha?: unknown;
+    filtros: Array<{ coluna: string; valor: unknown }>;
+  }> = [];
   const cadeia = (tabela: string) => {
-    const lista = () =>
-      Promise.resolve({ data: dados[tabela]?.data ?? null, error: dados[tabela]?.error ?? null });
+    let escrita: (typeof escritas)[number] | null = null;
+    const lista = () => {
+      if (escrita)
+        return Promise.resolve({
+          data: null,
+          error: dados[`${tabela}:${escrita.operacao}`]?.error ?? null,
+        });
+      return Promise.resolve({
+        data: dados[tabela]?.data ?? null,
+        error: dados[tabela]?.error ?? null,
+      });
+    };
     const um = () => {
       const especifico = dados[`${tabela}:um`] ?? dados[tabela];
       return Promise.resolve({ data: especifico?.data ?? null, error: especifico?.error ?? null });
@@ -46,11 +64,26 @@ function bancoFalso(dados: Dados) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c: any = {
       select: () => c,
-      in: () => c,
+      in: (coluna: string, valor: unknown) => {
+        escrita?.filtros.push({ coluna, valor });
+        return c;
+      },
+      not: () => c,
       limit: () => c,
       order: () => c,
+      update: (linha: unknown) => {
+        escrita = { tabela, operacao: "update", linha, filtros: [] };
+        escritas.push(escrita);
+        return c;
+      },
+      delete: () => {
+        escrita = { tabela, operacao: "delete", filtros: [] };
+        escritas.push(escrita);
+        return c;
+      },
       eq: (coluna: string, valor: unknown) => {
         filtros.push({ tabela, coluna, valor });
+        escrita?.filtros.push({ coluna, valor });
         return c;
       },
       upsert: (linha: unknown) => {
@@ -63,7 +96,7 @@ function bancoFalso(dados: Dados) {
     };
     return c;
   };
-  return { db: { from: cadeia }, gravados, filtros };
+  return { db: { from: cadeia }, gravados, filtros, escritas };
 }
 
 const ctx = (extra: Partial<ContextoDePaciente> = {}): ContextoDePaciente => ({
@@ -300,5 +333,139 @@ describe("vincularPaciente", () => {
           (f) => f.tabela === tabela && f.coluna === "organization_id" && f.valor === org,
         ),
       ).toBe(true);
+  });
+});
+
+describe("desvincularPaciente", () => {
+  const entrada = { id_paciente: 7, contact_id: contato };
+  const lead = "66666666-6666-4666-8666-666666666666";
+  const comConsultas: Dados = {
+    contacts: { data: contatoOk },
+    "easydental_patient_links:um": { data: { lead_id: lead } },
+    easydental_appointment_links: {
+      data: [
+        { appointment_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" },
+        { appointment_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" },
+      ],
+    },
+  };
+
+  it("solta consultas e negócio, apaga o vínculo por último e audita", async () => {
+    const { db, escritas } = bancoFalso(comConsultas);
+    mocks.db = db;
+    const r = await desvincularPaciente(ctx(), entrada);
+    expect(r).toEqual({ unlinked: true, id_paciente: 7 });
+    expect(escritas.map((e) => `${e.operacao}:${e.tabela}`)).toEqual([
+      "delete:crm_lead_links",
+      "update:calendar_appointments",
+      "update:easydental_appointment_links",
+      "delete:easydental_patient_links",
+    ]);
+    expect(escritas[1]?.linha).toEqual({ contact_id: null });
+    // O mesmo compromisso repetido no espelho entra uma vez só.
+    expect(escritas[1]?.filtros).toContainEqual({
+      coluna: "id",
+      valor: ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"],
+    });
+    expect(escritas[2]?.linha).toEqual({ appointment_id: null, effects_fingerprint: null });
+    expect(mocks.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "easydental.patient_unlinked",
+        organizationId: org,
+        resourceId: contato,
+        metadata: expect.objectContaining({ id_paciente: 7, consultas_soltas: 1 }),
+      }),
+    );
+    // Nada é chamado na EasyDental: desvincular não escreve do outro lado.
+    expect(mocks.agendei).not.toHaveBeenCalled();
+  });
+
+  it("só solta a consulta do contato e da conexão que a ligação trouxe", async () => {
+    const { db, escritas } = bancoFalso(comConsultas);
+    mocks.db = db;
+    await desvincularPaciente(ctx(), entrada);
+    const agenda = escritas.find((e) => e.tabela === "calendar_appointments");
+    expect(agenda?.filtros).toEqual(
+      expect.arrayContaining([
+        { coluna: "authority", valor: "easydental" },
+        { coluna: "external_connection_id", valor: conexaoId },
+        { coluna: "contact_id", valor: contato },
+      ]),
+    );
+  });
+
+  it("sem consultas no espelho: só apaga o vínculo", async () => {
+    const { db, escritas } = bancoFalso({
+      contacts: { data: contatoOk },
+      "easydental_patient_links:um": { data: { lead_id: null } },
+      easydental_appointment_links: { data: [] },
+    });
+    mocks.db = db;
+    const r = await desvincularPaciente(ctx(), entrada);
+    expect(r.unlinked).toBe(true);
+    expect(escritas.map((e) => `${e.operacao}:${e.tabela}`)).toEqual([
+      "delete:easydental_patient_links",
+    ]);
+  });
+
+  it("sem vínculo (segundo clique): não escreve nem audita", async () => {
+    const { db, escritas } = bancoFalso({
+      contacts: { data: contatoOk },
+      "easydental_patient_links:um": { data: null },
+    });
+    mocks.db = db;
+    const r = await desvincularPaciente(ctx(), entrada);
+    expect(r).toEqual({ unlinked: false, id_paciente: 7 });
+    expect(escritas).toHaveLength(0);
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it("falhou ao soltar a agenda: o vínculo continua, para repetir terminar o trabalho", async () => {
+    const { db, escritas } = bancoFalso({
+      ...comConsultas,
+      "calendar_appointments:update": { error: { message: "x" } },
+    });
+    mocks.db = db;
+    await expect(desvincularPaciente(ctx(), entrada)).rejects.toThrow();
+    expect(escritas.some((e) => e.tabela === "easydental_patient_links")).toBe(false);
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it("falhou ao apagar o vínculo: 409 e sem auditoria", async () => {
+    const { db } = bancoFalso({
+      ...comConsultas,
+      "easydental_patient_links:delete": { error: { message: "x" } },
+    });
+    mocks.db = db;
+    await expect(desvincularPaciente(ctx(), entrada)).rejects.toMatchObject({
+      code: "easydental_unlink_failed",
+      status: 409,
+    });
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it("viewer, contato de fora e conexão trocada são recusados antes de qualquer escrita", async () => {
+    const viewer = bancoFalso(comConsultas);
+    mocks.db = viewer.db;
+    await expect(desvincularPaciente(ctx({ role: "viewer" }), entrada)).rejects.toMatchObject({
+      status: 403,
+    });
+    const fora = bancoFalso({ contacts: { data: null } });
+    mocks.db = fora.db;
+    await expect(desvincularPaciente(ctx(), entrada)).rejects.toMatchObject({ status: 403 });
+    const trocada = bancoFalso(comConsultas);
+    mocks.db = trocada.db;
+    await expect(
+      desvincularPaciente(ctx({ expectedConnectionId: outroContato }), entrada),
+    ).rejects.toMatchObject({ code: "easydental_connection_changed", status: 409 });
+    for (const b of [viewer, fora, trocada]) expect(b.escritas).toHaveLength(0);
+  });
+
+  it("toda escrita filtra a organização", async () => {
+    const { db, escritas } = bancoFalso(comConsultas);
+    mocks.db = db;
+    await desvincularPaciente(ctx(), entrada);
+    for (const e of escritas)
+      expect(e.filtros).toContainEqual({ coluna: "organization_id", valor: org });
   });
 });

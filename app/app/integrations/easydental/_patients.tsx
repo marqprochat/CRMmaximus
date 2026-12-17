@@ -88,6 +88,33 @@ export function EasyDentalPatients({
     }
   };
 
+  const desvincular = async (idPaciente: number) => {
+    // Desfazer o vínculo tira as consultas da ficha deste contato: confirma antes.
+    if (
+      !window.confirm(
+        t(
+          "Desvincular este paciente do contato? As consultas dele saem da ficha do contato. Nada é apagado na EasyDental.",
+        ),
+      )
+    )
+      return;
+    setPending(true);
+    setError("");
+    setAviso("");
+    try {
+      await easydentalRequest<{ unlinked: boolean }>(
+        `/links?contact_id=${encodeURIComponent(contactId)}&id_paciente=${idPaciente}`,
+        "DELETE",
+      );
+      setCandidatos(null);
+      await links.refresh();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setPending(false);
+    }
+  };
+
   const vinculados = links.data?.links ?? [];
   const manualId = Number(manual);
   return (
@@ -102,8 +129,21 @@ export function EasyDentalPatients({
         )}
         <ul className="space-y-2">
           {vinculados.map((v) => (
-            <li key={v.id_paciente} className="rounded-md border p-3 text-sm">
-              {t("Paciente nº")} {v.id_paciente}
+            <li
+              key={v.id_paciente}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3 text-sm"
+            >
+              <span>
+                {t("Paciente nº")} {v.id_paciente}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pending}
+                onClick={() => void desvincular(v.id_paciente)}
+              >
+                {t("Desvincular")}
+              </Button>
             </li>
           ))}
         </ul>

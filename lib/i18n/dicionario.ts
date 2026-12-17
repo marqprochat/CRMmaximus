@@ -23999,6 +23999,10 @@ export const DICIONARIO: Traducoes = {
   "Horários livres": { es: "Horarios libres" },
   "Horários livres em": { es: "Horarios libres el" },
   "Nenhum horário livre neste dia.": { es: "Ningún horario libre este día." },
+  "Desvincular este paciente do contato? As consultas dele saem da ficha do contato. Nada é apagado na EasyDental.":
+    {
+      es: "¿Desvincular este paciente del contacto? Sus consultas salen de la ficha del contacto. No se borra nada en EasyDental.",
+    },
   "Vincular a este contato": { es: "Vincular a este contacto" },
   "Vínculo manual (gestão)": { es: "Vínculo manual (gestión)" },
   "Para o paciente que não aparece pelo telefone. Confira o número no cadastro da EasyDental antes de vincular: o CRM não valida este número.":
