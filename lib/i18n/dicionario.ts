@@ -23987,6 +23987,18 @@ export const DICIONARIO: Traducoes = {
   "CPF:": { es: "CPF:" },
   "Já está ligado a outro contato.": { es: "Ya está vinculado a otro contacto." },
   "Já vinculado": { es: "Ya vinculado" },
+  "Vagas livres": { es: "Cupos libres" },
+  "Só mostra os horários livres na EasyDental. Para marcar, use a agenda da EasyDental.": {
+    es: "Solo muestra los horarios libres en EasyDental. Para agendar, use la agenda de EasyDental.",
+  },
+  "Paciente da consulta": { es: "Paciente de la consulta" },
+  "Ver datas livres": { es: "Ver fechas libres" },
+  "Datas livres": { es: "Fechas libres" },
+  "Nenhuma data livre nos próximos 30 dias.": { es: "Ninguna fecha libre en los próximos 30 días." },
+  "Escolha um dia para ver os horários:": { es: "Elija un día para ver los horarios:" },
+  "Horários livres": { es: "Horarios libres" },
+  "Horários livres em": { es: "Horarios libres el" },
+  "Nenhum horário livre neste dia.": { es: "Ningún horario libre este día." },
   "Desvincular este paciente do contato? As consultas dele saem da ficha do contato. Nada é apagado na EasyDental.":
     {
       es: "¿Desvincular este paciente del contacto? Sus consultas salen de la ficha del contacto. No se borra nada en EasyDental.",
