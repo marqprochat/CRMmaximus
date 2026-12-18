@@ -21,6 +21,11 @@ export interface ContextoDePaciente {
   requestId: string;
   /** Conexão que a tela viu: a ação só vale nela. */
   expectedConnectionId?: string;
+  /**
+   * Quem age é o AGENTE de IA do turno, não uma pessoa: `userId` é o id do run (não é um
+   * usuário) e por isso nunca vai para uma coluna de usuário da auditoria.
+   */
+  atorDeAgente?: true;
 }
 
 export interface CandidatoPaciente {
