@@ -49,3 +49,29 @@ export async function contatoVisivelNaSessao(contactId: string, orgId: string): 
 export function contatoForaDoAlcance(requestId: string) {
   return fail("forbidden", "Este contato não está disponível para você.", 403, { requestId });
 }
+
+/** O contexto da sessão para as operações de paciente: quem, em que organização e em que conexão a tela estava. */
+export function contextoDeEscrita(
+  req: Request,
+  auth: { org: { orgId: string; role: string }; user: { id: string } },
+  requestId: string,
+) {
+  const conexao = req.headers.get("X-EasyDental-Connection");
+  return {
+    organizationId: auth.org.orgId,
+    userId: auth.user.id,
+    role: auth.org.role,
+    requestId,
+    ...(conexao ? { expectedConnectionId: conexao } : {}),
+  };
+}
+
+/**
+ * A chave da INTENÇÃO (`Idempotency-Key`). Ela é o que impede o mesmo clique, repetido, de
+ * enviar duas vezes: o recibo da operação responde pela chave. Sem o cabeçalho (ou com um valor
+ * fora do formato), cada chamada é uma intenção nova.
+ */
+export function chaveDaIntencao(req: Request): string | undefined {
+  const valor = req.headers.get("Idempotency-Key")?.trim();
+  return valor && /^[A-Za-z0-9._:-]{8,100}$/.test(valor) ? valor : undefined;
+}

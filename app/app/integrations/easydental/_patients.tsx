@@ -8,7 +8,12 @@ import { EasyDentalAgenda } from "./_agenda";
 import type { ContactChoice } from "./_contacts";
 import { useLoad } from "./_hooks";
 import { EasyDentalVagas } from "./_vagas";
-import type { CandidatoPaciente, EasyDentalSafeConfig, LinksDoContato } from "./_types";
+import type {
+  CandidatoPaciente,
+  ConsultaDoContato,
+  EasyDentalSafeConfig,
+  LinksDoContato,
+} from "./_types";
 import { Field, Notice, Panel } from "./_ui";
 
 export function EasyDentalPatients({
@@ -36,6 +41,7 @@ export function EasyDentalPatients({
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState("");
+  const [remarcando, setRemarcando] = useState<ConsultaDoContato | null>(null);
 
   if (!contact || !contactId)
     return (
@@ -234,7 +240,18 @@ export function EasyDentalPatients({
         </Panel>
       )}
       {links.data && links.data.links.length > 0 && (
-        <EasyDentalVagas contactId={contactId} pacientes={links.data.links} />
+        <EasyDentalVagas
+          contactId={contactId}
+          pacientes={links.data.links}
+          // A tela só abre para agente ou acima (page.tsx); a rota revalida o papel de novo.
+          podeMarcar
+          remarcando={remarcando}
+          onCancelarRemarcacao={() => setRemarcando(null)}
+          onFeito={() => {
+            setRemarcando(null);
+            void links.refresh();
+          }}
+        />
       )}
       {links.data && (
         <EasyDentalAgenda
@@ -242,7 +259,10 @@ export function EasyDentalPatients({
           data={links.data}
           timezone={config.timezone}
           canRefresh
+          canWrite
+          canManage={canManage}
           onRefreshed={() => void links.refresh()}
+          onRemarcar={setRemarcando}
         />
       )}
     </div>

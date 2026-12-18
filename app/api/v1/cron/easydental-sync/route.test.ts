@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const g = vi.hoisted(() => ({
   db: vi.fn(),
   sync: vi.fn(),
+  reconciliar: vi.fn(),
   ligado: vi.fn(),
   from: vi.fn(),
   autoriza: vi.fn(),
@@ -15,6 +16,7 @@ const g = vi.hoisted(() => ({
 vi.mock("@/lib/auth/cron-auth", () => ({ autorizaCron: g.autoriza }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: g.db }));
 vi.mock("@/lib/easydental/sync", () => ({ syncEasyDental: g.sync }));
+vi.mock("@/lib/easydental/escritas", () => ({ reconciliarPendentes: g.reconciliar }));
 vi.mock("@/lib/instalacao/modulos", () => ({ moduloLigado: g.ligado }));
 vi.mock("@/lib/audit", () => ({ audit: g.audit }));
 import { POST } from "./route";
@@ -29,6 +31,7 @@ beforeEach(() => {
   g.autoriza.mockReturnValue(true);
   g.ligado.mockResolvedValue(true);
   g.sync.mockResolvedValue({ examined: 0, ignored: 0, prestadores: 0, request_id: "r" });
+  g.reconciliar.mockResolvedValue({ conferidas: 0, confirmadas: 0 });
   g.from.mockImplementation(() => {
     let selecao = "";
     const q: Record<string, unknown> = {
@@ -106,4 +109,27 @@ it("falha da sincronização é contada, não derruba a rodada e não audita", a
   expect(r.status).toBe(200);
   expect(await r.json()).toMatchObject({ data: { failed: 1 } });
   expect(g.audit).not.toHaveBeenCalled();
+});
+
+it("depois do sync, confere as escritas sem resposta e conta as que fechou com prova", async () => {
+  g.linhas = [{ organization_id: "org-1", organizations: { status: "active" } }];
+  g.reconciliar.mockResolvedValue({ conferidas: 2, confirmadas: 1 });
+  const r = await pedir();
+  expect(await r.json()).toMatchObject({ data: { reconciled: 1, failed: 0 } });
+  expect(g.reconciliar).toHaveBeenCalledWith(
+    "org-1",
+    expect.any(String),
+    expect.any(Date),
+    expect.any(Number),
+  );
+});
+
+it("confere mesmo quando o sync falhou, e falha na conferência não derruba a rodada", async () => {
+  g.linhas = [{ organization_id: "org-1", organizations: { status: "active" } }];
+  g.sync.mockRejectedValue(new Error("falhou"));
+  g.reconciliar.mockRejectedValue(new Error("sem leitura"));
+  const r = await pedir();
+  expect(r.status).toBe(200);
+  expect(await r.json()).toMatchObject({ data: { failed: 1, reconciled: 0 } });
+  expect(g.reconciliar).toHaveBeenCalledTimes(1);
 });
