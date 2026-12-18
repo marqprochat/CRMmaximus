@@ -351,12 +351,17 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
     fronteira: "api.idempotency-key",
     papel: "validador",
   },
-  // Módulo `easydental`: a tela gera a chave em toda escrita. A rota que a valida chega com as
-  // escritas (fase d); até lá nenhuma rota do módulo lê o cabeçalho.
+  // Módulo `easydental`: a tela gera a chave em toda escrita e `_shared.ts` a valida
+  // (`chaveDaIntencao`, fase d) para as rotas /marcar, /consultas e /operacoes.
   {
     arquivo: "app/app/integrations/easydental/_api.ts",
     fronteira: "api.idempotency-key",
     papel: "gerador",
+  },
+  {
+    arquivo: "app/api/v1/integrations/easydental/_shared.ts",
+    fronteira: "api.idempotency-key",
+    papel: "validador",
   },
 ];
 
