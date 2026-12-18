@@ -129,3 +129,131 @@ describe("EasyDentalVagas", () => {
     );
   });
 });
+
+describe("EasyDentalVagas — marcar", () => {
+  beforeEach(() => request.mockReset());
+  const dia = { id_integracao: "int-1", datas: ["2026-12-21"], dia: "2026-12-21", horarios: ["08:30"] };
+
+  async function ateOHorario(extras: Record<string, unknown> = {}) {
+    render(<EasyDentalVagas contactId={contato} pacientes={unico} podeMarcar {...extras} />);
+    await escolherProfissional();
+    fireEvent.click(screen.getByRole("button", { name: "Ver datas livres" }));
+    const datas = await screen.findByRole("region", { name: "Datas livres" });
+    fireEvent.click(datas.querySelector("button") as HTMLElement);
+    return screen.findByRole("button", { name: "08:30" });
+  }
+  function responderComEscrita(escrita: (c: string, corpo: unknown) => unknown) {
+    request.mockImplementation(async (caminho: string, metodo?: string, corpo?: unknown) => {
+      if (metodo !== "POST") return profissionais;
+      if (caminho === "/vagas") return dia;
+      return escrita(caminho, corpo);
+    });
+  }
+
+  it("sem papel de escrita, o horário é só texto: nada para clicar", async () => {
+    responderComEscrita(() => ({}));
+    render(<EasyDentalVagas contactId={contato} pacientes={unico} />);
+    await escolherProfissional();
+    fireEvent.click(screen.getByRole("button", { name: "Ver datas livres" }));
+    const datas = await screen.findByRole("region", { name: "Datas livres" });
+    fireEvent.click(datas.querySelector("button") as HTMLElement);
+    await screen.findByRole("region", { name: "Horários livres" });
+    expect(screen.queryByRole("button", { name: "08:30" })).toBeNull();
+  });
+
+  it("clicar no horário só abre a pergunta: NADA é marcado até confirmar", async () => {
+    responderComEscrita(() => ({ situacao: "confirmado", recibo_id: "r-1" }));
+    fireEvent.click(await ateOHorario());
+    expect(screen.getByRole("button", { name: "Confirmar marcação" })).toBeInTheDocument();
+    expect(request.mock.calls.some((c) => c[0] === "/marcar")).toBe(false);
+  });
+
+  it("confirmando, marca com paciente, profissional, dia e hora; avisa e pede a releitura", async () => {
+    const aoFeito = vi.fn();
+    responderComEscrita(() => ({ situacao: "confirmado", recibo_id: "r-1" }));
+    fireEvent.click(await ateOHorario({ onFeito: aoFeito }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar marcação" }));
+    expect(await screen.findByText("Consulta marcada na EasyDental.")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith("/marcar", "POST", {
+      contact_id: contato,
+      id_paciente: 7,
+      id_integracao: "int-1",
+      dia: "2026-12-21",
+      hora: "08:30",
+    });
+    expect(aoFeito).toHaveBeenCalledTimes(1);
+    // O horário que acabou de ser marcado não continua na tela como se estivesse livre.
+    expect(screen.queryByRole("button", { name: "08:30" })).toBeNull();
+  });
+
+  it("recusa da EasyDental: diz que nada foi gravado e NÃO pede releitura", async () => {
+    const aoFeito = vi.fn();
+    responderComEscrita(() => ({ situacao: "nao_gravou", recibo_id: "r-1" }));
+    fireEvent.click(await ateOHorario({ onFeito: aoFeito }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar marcação" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nada foi alterado");
+    expect(aoFeito).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "08:30" })).toBeInTheDocument();
+  });
+
+  it("sem resposta: não diz que falhou nem que gravou — manda conferir, e pede releitura", async () => {
+    const aoFeito = vi.fn();
+    responderComEscrita(() => ({ situacao: "incerto", recibo_id: "r-1" }));
+    fireEvent.click(await ateOHorario({ onFeito: aoFeito }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar marcação" }));
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("ainda não dá para saber");
+    expect(alerta).toHaveTextContent("Conferir na agenda");
+    expect(aoFeito).toHaveBeenCalledTimes(1);
+  });
+
+  it("remarcando: usa o paciente da consulta, chama a remarcação e some o seletor de paciente", async () => {
+    const consulta = {
+      id_agenda_item: 55,
+      id_paciente: 8,
+      starts_at: "2026-12-22T11:30:00.000Z",
+      ends_at: "2026-12-22T12:00:00.000Z",
+      prestador: null,
+      unidade: null,
+      cd_status: "PEN",
+      situacao: "pending" as const,
+      synced_at: null,
+    };
+    responderComEscrita(() => ({ situacao: "confirmado", recibo_id: "r-2", etapa: "completa" }));
+    render(
+      <EasyDentalVagas
+        contactId={contato}
+        pacientes={[
+          { id_paciente: 7, lead_id: null },
+          { id_paciente: 8, lead_id: null },
+        ]}
+        podeMarcar
+        remarcando={consulta}
+      />,
+    );
+    expect(screen.queryByLabelText("Paciente da consulta")).toBeNull();
+    await escolherProfissional();
+    fireEvent.click(screen.getByRole("button", { name: "Ver datas livres" }));
+    const datas = await screen.findByRole("region", { name: "Datas livres" });
+    fireEvent.click(datas.querySelector("button") as HTMLElement);
+    fireEvent.click(await screen.findByRole("button", { name: "08:30" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar remarcação" }));
+    expect(await screen.findByText("Consulta remarcada na EasyDental.")).toBeInTheDocument();
+    expect(request).toHaveBeenCalledWith("/consultas", "POST", {
+      contact_id: contato,
+      id_agenda_item: 55,
+      acao: "remarcar",
+      id_integracao: "int-1",
+      dia: "2026-12-21",
+      hora: "08:30",
+    });
+    expect(request.mock.calls.some((c) => c[0] === "/marcar")).toBe(false);
+  });
+
+  it("a nova marcada e a antiga que não saiu: aviso de duas consultas", async () => {
+    responderComEscrita(() => ({ situacao: "duas_consultas", recibo_id: "r-3" }));
+    fireEvent.click(await ateOHorario());
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar marcação" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("a antiga não saiu da agenda");
+  });
+});

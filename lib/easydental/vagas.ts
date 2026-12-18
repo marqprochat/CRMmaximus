@@ -83,7 +83,7 @@ export function horaDaResposta(valor: string): string | null {
   return m ? `${m[1]}:${m[2]}` : null;
 }
 
-function telefoneDaReserva(valor: unknown) {
+export function telefoneDaReserva(valor: unknown) {
   const nacional = telefoneNacional(valor);
   if (nacional.length < 10 || nacional.length > 11)
     throw new EasyDentalDomainError(
@@ -94,7 +94,7 @@ function telefoneDaReserva(valor: unknown) {
   return { ddi: "55", ddd: nacional.slice(0, 2), numero: nacional.slice(2) };
 }
 
-async function pacienteDoContato(
+export async function pacienteDoContato(
   db: SupabaseClient,
   ctx: ContextoDePaciente,
   connectionId: string,

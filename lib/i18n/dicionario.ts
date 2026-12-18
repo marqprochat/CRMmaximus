@@ -24909,6 +24909,42 @@ export const DICIONARIO: Traducoes = {
   "order_by e order_dir exigem page.": { es: "order_by y order_dir requieren page." },
   "Status — em andamento primeiro": { es: "Estado — en curso primero" },
   "Status — encerrados primeiro": { es: "Estado — finalizados primero" },
+  "Operação liberada. Confira na EasyDental antes de tentar de novo.": {
+    es: "Operación liberada. Revisa en EasyDental antes de intentarlo de nuevo.",
+  },
+  "Lidas da Agendei a cada 10 minutos. Confirmar, cancelar e remarcar valem na EasyDental.": {
+    es: "Leídas de Agendei cada 10 minutos. Confirmar, cancelar y reprogramar valen en EasyDental.",
+  },
+  "Sem resposta da EasyDental": { es: "Sin respuesta de EasyDental" },
+  "Ainda não dá para saber se a EasyDental gravou. Não repita antes de conferir.": {
+    es: "Aún no se sabe si EasyDental lo guardó. No lo repitas antes de revisar.",
+  },
+  "Conferir na agenda": { es: "Revisar en la agenda" },
+  "Liberar (não gravou)": { es: "Liberar (no se guardó)" },
+  "Cancelar esta consulta?": { es: "¿Cancelar esta cita?" },
+  "Sim, cancelar": { es: "Sí, cancelar" },
+  "A nova consulta foi marcada, mas a antiga não saiu da agenda. Confira na EasyDental e cancele a antiga.":
+    {
+      es: "La nueva cita quedó agendada, pero la anterior no salió de la agenda. Revisa en EasyDental y cancela la anterior.",
+    },
+  "A EasyDental não respondeu a tempo e ainda não dá para saber se gravou. Não tente de novo: use “Conferir na agenda”.":
+    {
+      es: "EasyDental no respondió a tiempo y aún no se sabe si lo guardó. No lo intentes de nuevo: usa “Revisar en la agenda”.",
+    },
+  "A EasyDental não gravou. Nada foi alterado; você pode tentar outro horário.": {
+    es: "EasyDental no lo guardó. No se cambió nada; puedes probar otro horario.",
+  },
+  "Escolha um horário livre na EasyDental. O CRM só marca depois que você confirmar.": {
+    es: "Elige un horario libre en EasyDental. El CRM solo agenda cuando confirmes.",
+  },
+  "Remarcando a consulta de": { es: "Reprogramando la cita del" },
+  "A antiga só é cancelada depois que a nova estiver gravada.": {
+    es: "La anterior solo se cancela cuando la nueva esté guardada.",
+  },
+  "Desistir de remarcar": { es: "Desistir de reprogramar" },
+  "Remarcar para": { es: "Reprogramar para" },
+  Marcar: { es: "Agendar" },
+  "Confirmar marcação": { es: "Confirmar agendamiento" },
 };
 
 /**

@@ -21,6 +21,7 @@ import type { NextRequest } from "next/server";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { autorizaCron } from "@/lib/auth/cron-auth";
+import { reconciliarPendentes } from "@/lib/easydental/escritas";
 import { syncEasyDental } from "@/lib/easydental/sync";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { logger } from "@/lib/logger";
@@ -65,6 +66,8 @@ async function handle(req: NextRequest): Promise<Response> {
   let examined = 0;
   let ignored = 0;
   let failed = 0;
+  let reconciled = 0;
+  const inicio = Date.now();
   for (const row of data ?? []) {
     const org = Array.isArray(row.organizations) ? row.organizations[0] : row.organizations;
     if (!ehOperante(org?.status)) continue;
@@ -87,8 +90,24 @@ async function handle(req: NextRequest): Promise<Response> {
         requestId,
       });
     }
+    // Escrita que ficou sem resposta (marcar, confirmar, cancelar): só CONFERE na agenda e fecha
+    // com prova. Nunca reenvia. Roda mesmo se o sync falhou, e respeita o teto de tempo do cron.
+    try {
+      const rodada = await reconciliarPendentes(
+        row.organization_id,
+        requestId,
+        new Date(),
+        inicio + 50_000,
+      );
+      reconciled += rodada.confirmadas;
+    } catch {
+      logger.warn("[easydental-sync] conferência das escritas pendentes falhou", {
+        organization_id: row.organization_id,
+        requestId,
+      });
+    }
   }
-  return ok({ examined, ignored, failed }, { requestId });
+  return ok({ examined, ignored, failed, reconciled }, { requestId });
 }
 
 export async function GET(req: NextRequest): Promise<Response> {

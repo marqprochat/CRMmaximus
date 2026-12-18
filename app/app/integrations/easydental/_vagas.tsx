@@ -4,21 +4,39 @@ import { Button } from "@/components/ui/button";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { easydentalRequest, errorText } from "./_api";
+import { desfechoDaEscrita, type DesfechoNaTela, type ResultadoDaTela } from "./_escritas";
 import { useLoad } from "./_hooks";
-import type { ProfissionaisParaVagas, VagasConsultadas, VinculoDoContato } from "./_types";
+import type {
+  ConsultaDoContato,
+  ProfissionaisParaVagas,
+  VagasConsultadas,
+  VinculoDoContato,
+} from "./_types";
 import { Notice, Panel, Pick } from "./_ui";
 
 /**
- * Consulta de horários livres de um profissional. Só LÊ: marcar é outra etapa, e a recepção
- * marca na própria Agendei. Abrir a lista custa uma chamada à Agendei, por isso nada carrega
- * sozinho — só o clique em "Ver datas livres" e o clique no dia.
+ * Consulta de horários livres de um profissional e, com um segundo clique de confirmação, marca
+ * (ou remarca, quando vem de uma consulta existente). Abrir a lista custa uma chamada à Agendei,
+ * por isso nada carrega sozinho — só o clique em "Ver datas livres" e o clique no dia. Marcar
+ * nunca acontece no clique do horário: ele só abre a pergunta "Marcar este horário?".
  */
 export function EasyDentalVagas({
   contactId,
   pacientes,
+  podeMarcar = false,
+  remarcando = null,
+  onCancelarRemarcacao,
+  onFeito,
 }: {
   contactId: string;
   pacientes: VinculoDoContato[];
+  /** Papel de agente para cima. Sem ele a tela segue só lendo. */
+  podeMarcar?: boolean;
+  /** Consulta que será substituída: a nova é marcada e só então a antiga é cancelada. */
+  remarcando?: ConsultaDoContato | null;
+  onCancelarRemarcacao?: () => void;
+  /** Chamado depois de uma escrita que pode ter mudado a agenda (para a lista reler). */
+  onFeito?: () => void;
 }) {
   const t = useT();
   const tag = useTagDeIdioma();
@@ -28,6 +46,9 @@ export function EasyDentalVagas({
   const [datas, setDatas] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const [gravando, setGravando] = useState(false);
+  const [desfecho, setDesfecho] = useState<DesfechoNaTela | null>(null);
 
   const loader = useCallback(async () => {
     const r = await easydentalRequest<ProfissionaisParaVagas>(
@@ -38,14 +59,20 @@ export function EasyDentalVagas({
   }, [contactId]);
   const lista = useLoad(loader, pacientes.length > 0);
 
-  // Um paciente só: é ele. Vários: a pessoa escolhe, para não consultar em nome do errado.
-  const idPaciente = pacientes.length === 1 ? pacientes[0]?.id_paciente : Number(paciente);
+  // Remarcando: o paciente é o da consulta. Um paciente só: é ele. Vários: a pessoa escolhe,
+  // para não consultar em nome do errado.
+  const idPaciente = remarcando
+    ? remarcando.id_paciente
+    : pacientes.length === 1
+      ? pacientes[0]?.id_paciente
+      : Number(paciente);
   const pronto = Number.isInteger(idPaciente) && Number(idPaciente) > 0 && profissional !== "";
 
   const consultar = async (dia?: string) => {
     if (!pronto) return;
     setPending(true);
     setError("");
+    setEscolhido(null);
     try {
       const r = await easydentalRequest<VagasConsultadas>("/vagas", "POST", {
         contact_id: contactId,
@@ -68,6 +95,45 @@ export function EasyDentalVagas({
     setVagas(null);
     setDatas([]);
     setError("");
+    setEscolhido(null);
+    setDesfecho(null);
+  };
+  const gravar = async () => {
+    if (!vagas?.dia || !escolhido || !pronto) return;
+    setGravando(true);
+    setError("");
+    setDesfecho(null);
+    try {
+      const r = remarcando
+        ? await easydentalRequest<ResultadoDaTela>("/consultas", "POST", {
+            contact_id: contactId,
+            id_agenda_item: remarcando.id_agenda_item,
+            acao: "remarcar",
+            id_integracao: profissional,
+            dia: vagas.dia,
+            hora: escolhido,
+          })
+        : await easydentalRequest<ResultadoDaTela>("/marcar", "POST", {
+            contact_id: contactId,
+            id_paciente: idPaciente,
+            id_integracao: profissional,
+            dia: vagas.dia,
+            hora: escolhido,
+          });
+      if (!r || typeof r.situacao !== "string") throw new Error("invalid_response");
+      setDesfecho(desfechoDaEscrita(t, r, remarcando ? "remarcar" : "marcar"));
+      setEscolhido(null);
+      // O horário que acabou de sair da lista não deve continuar parecendo livre.
+      if (r.situacao !== "nao_gravou") {
+        setVagas(null);
+        setDatas([]);
+        onFeito?.();
+      }
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setGravando(false);
+    }
   };
   const formatar = (dia: string) =>
     new Intl.DateTimeFormat(tag, { dateStyle: "full", timeZone: "UTC" }).format(
@@ -79,13 +145,29 @@ export function EasyDentalVagas({
   return (
     <Panel
       title={t("Vagas livres")}
-      description={t(
-        "Só mostra os horários livres na EasyDental. Para marcar, use a agenda da EasyDental.",
-      )}
+      description={
+        podeMarcar
+          ? t("Escolha um horário livre na EasyDental. O CRM só marca depois que você confirmar.")
+          : t("Só mostra os horários livres na EasyDental. Para marcar, use a agenda da EasyDental.")
+      }
     >
       <Notice error={lista.error} loading={lista.loading} />
+      {remarcando && (
+        <div className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
+          <span>
+            {t("Remarcando a consulta de")}{" "}
+            {new Intl.DateTimeFormat(tag, { dateStyle: "short", timeStyle: "short" }).format(
+              new Date(remarcando.starts_at),
+            )}
+            . {t("A antiga só é cancelada depois que a nova estiver gravada.")}
+          </span>
+          <Button size="sm" variant="outline" onClick={onCancelarRemarcacao}>
+            {t("Desistir de remarcar")}
+          </Button>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        {pacientes.length > 1 && (
+        {pacientes.length > 1 && !remarcando && (
           <Pick
             label={t("Paciente da consulta")}
             placeholder={t("Selecione…")}
@@ -119,7 +201,15 @@ export function EasyDentalVagas({
       <Button variant="outline" disabled={pending || !pronto} onClick={() => void consultar()}>
         {t("Ver datas livres")}
       </Button>
-      <Notice error={error} loading={pending} />
+      <Notice error={error} loading={pending || gravando} />
+      {desfecho && (
+        <p
+          role={desfecho.tipo === "ok" ? "status" : "alert"}
+          className="rounded-md border p-3 text-sm"
+        >
+          {desfecho.texto}
+        </p>
+      )}
       {vagas && datas.length === 0 && !pending && !error && (
         <p className="text-sm">{t("Nenhuma data livre nos próximos 30 dias.")}</p>
       )}
@@ -157,11 +247,36 @@ export function EasyDentalVagas({
           ) : (
             <ul className="flex flex-wrap gap-2">
               {vagas.horarios.map((hora) => (
-                <li key={hora} className="rounded-md border px-3 py-1 text-sm">
-                  {hora}
+                <li key={hora}>
+                  {podeMarcar ? (
+                    <Button
+                      size="sm"
+                      variant={escolhido === hora ? "default" : "outline"}
+                      disabled={gravando}
+                      onClick={() => setEscolhido(hora)}
+                    >
+                      {hora}
+                    </Button>
+                  ) : (
+                    <span className="rounded-md border px-3 py-1 text-sm">{hora}</span>
+                  )}
                 </li>
               ))}
             </ul>
+          )}
+          {podeMarcar && escolhido && (
+            <div className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
+              <span>
+                {remarcando ? t("Remarcar para") : t("Marcar")} {formatar(vagas.dia)} {t("às")}{" "}
+                {escolhido}?
+              </span>
+              <Button disabled={gravando} onClick={() => void gravar()}>
+                {remarcando ? t("Confirmar remarcação") : t("Confirmar marcação")}
+              </Button>
+              <Button variant="outline" disabled={gravando} onClick={() => setEscolhido(null)}>
+                {t("Voltar")}
+              </Button>
+            </div>
           )}
         </section>
       )}
