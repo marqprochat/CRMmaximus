@@ -47,6 +47,8 @@ const LATERAL_DE_HOJE = [
   // Um bloco para as duas fontes de etiqueta (#5212, item 3).
   "tags",
   "carteira",
+  // A agenda do paciente da EasyDental (módulo opcional: sem a integração, o bloco é vazio).
+  "easydental",
   "anuncio",
   "perfil-enriquecido",
   "demandas",

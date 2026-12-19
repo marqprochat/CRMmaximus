@@ -41,7 +41,7 @@ export function EasyDentalVagas({
   const t = useT();
   const tag = useTagDeIdioma();
   const [paciente, setPaciente] = useState("");
-  const [profissional, setProfissional] = useState("");
+  const [profissionalSel, setProfissional] = useState("");
   const [vagas, setVagas] = useState<VagasConsultadas | null>(null);
   const [datas, setDatas] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
@@ -58,6 +58,11 @@ export function EasyDentalVagas({
     return r;
   }, [contactId]);
   const lista = useLoad(loader, pacientes.length > 0);
+  // Um profissional só: não há o que escolher, e o passo a menos é o que torna a marcação rápida.
+  // Com vários, a escolha continua sendo da pessoa — o CRM nunca adivinha em nome de quem marca.
+  const unicoProfissional =
+    lista.data?.profissionais.length === 1 ? (lista.data.profissionais[0]?.id_integracao ?? "") : "";
+  const profissional = profissionalSel || unicoProfissional;
 
   // Remarcando: o paciente é o da consulta. Um paciente só: é ele. Vários: a pessoa escolhe,
   // para não consultar em nome do errado.
