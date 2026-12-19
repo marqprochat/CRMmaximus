@@ -201,6 +201,12 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   // nunca `crm_leads`; o funil do contato não é tocado.
   crm_update_contact: "sem_funil",
   crm_save_org_memory: "sem_funil",
+  // EasyDental: nenhuma das duas recebe contato, negócio ou funil do modelo — agem só no contato
+  // do turno (`ctx.contatoDoTurno`) e gravam na agenda EXTERNA da clínica, não em negócio do CRM.
+  // `funil_vem_do_contato` recusaria as duas (`contact_id ausente`) para todo agente com funil
+  // marcado, porque a ponte não injeta o contato nos argumentos.
+  crm_easydental_marcar: "sem_funil",
+  crm_easydental_alterar_consulta: "sem_funil",
   crm_propose_contact_field: "sem_funil",
   // O diagnóstico mora na FICHA do contato (decisão D8), que vale entre funis:
   // não recebe `lead_id` nem `pipeline_id`, e não muda negócio nenhum. Quem

@@ -38,6 +38,8 @@ import { allTools } from "@/lib/mcp/tools";
 const BASE = "linha de base, medida quando a cerca nasceu (2026-10-31)";
 /** Módulo opcional `amigo` (#4227): só entram no catálogo com o módulo instalado. */
 const AMIGO = "módulo amigo, fora do catálogo de quem não instalou";
+/** Módulo opcional `easydental` (fase E): só entram no catálogo com o módulo instalado. */
+const EASYDENTAL = "módulo easydental, fora do catálogo de quem não instalou; medido na criação (2026-12-18)";
 /** Editar os assistentes de IA pelo ChatGPT: só admin, nunca montadas no turno do agente. */
 const EDITAR_ASSISTENTES = "editar assistentes (só admin, por aplicativo conectado); nunca montada no turno do agente";
 
@@ -115,6 +117,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_search_products": { tokens: 362, motivo: BASE },
   "crm_get_honorarios_contrato": { tokens: 253, motivo: BASE },
   "crm_list_honorarios_parcelas": { tokens: 222, motivo: BASE },
+  "crm_easydental_paciente": { tokens: 127, motivo: EASYDENTAL },
+  "crm_easydental_ver_vagas": { tokens: 201, motivo: EASYDENTAL },
+  "crm_easydental_marcar": { tokens: 227, motivo: EASYDENTAL },
+  "crm_easydental_alterar_consulta": { tokens: 272, motivo: EASYDENTAL },
   "crm_preparar_proposta": { tokens: 132, motivo: BASE },
   "crm_describe_external_data": { tokens: 300, motivo: BASE },
   "crm_query_external_data": { tokens: 641, motivo: BASE },
@@ -342,7 +348,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // nesta árvore (o total impresso na falha foi 49541), não somado à mão: 49541 = 49509 + 32.
 // +304 de `crm_upload_conversation_media` (#5836). MEDIDO pelo próprio teste
 // nesta árvore, não somado à mão: 49845 = 49541 + 304.
-const TETO_TOTAL = 49845;
+// +827 das quatro ferramentas do módulo `easydental` (127 + 201 + 227 + 272). MEDIDO pelo
+// próprio teste na árvore da fase E (o total impresso na falha foi 50672): 50672 = 49845 + 827.
+const TETO_TOTAL = 50672;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

@@ -77,6 +77,12 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   crm_amigo_attendance_cancel: { connection_id: "configuracao", contact_id: "contato", patient_id: "paciente_amigo", id: "consulta_amigo" },
   crm_amigo_attendance_reschedule: { connection_id: "configuracao", contact_id: "contato", patient_id: "paciente_amigo", id: "consulta_amigo" },
   crm_amigo_attendance_status: { connection_id: "configuracao", contact_id: "contato", patient_id: "paciente_amigo", attendance_id: "consulta_amigo" },
+  // EasyDental (módulo opcional): nenhuma das duas aceita `contact_id` — o contato é o do turno,
+  // injetado pelo runtime —, então não há campo-dono para a ponte conferir. O alvo
+  // (`id_agenda_item`) é conferido NO serviço, que só acha consulta do espelho ligada a um
+  // paciente vinculado a ESTE contato (`consultaDoEspelho`); consulta alheia recebe a recusa.
+  crm_easydental_marcar: {},
+  crm_easydental_alterar_consulta: {},
   // ---- agenda ----
   crm_book_appointment: { contact_id: "contato", owner_user_id: "configuracao", space_id: "configuracao" },
   crm_find_and_book_appointment: { contact_id: "contato", owner_user_id: "configuracao", space_id: "configuracao" },

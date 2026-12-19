@@ -148,7 +148,9 @@ export function EasyDentalVagas({
       description={
         podeMarcar
           ? t("Escolha um horário livre na EasyDental. O CRM só marca depois que você confirmar.")
-          : t("Só mostra os horários livres na EasyDental. Para marcar, use a agenda da EasyDental.")
+          : t(
+              "Só mostra os horários livres na EasyDental. Para marcar, use a agenda da EasyDental.",
+            )
       }
     >
       <Notice error={lista.error} loading={lista.loading} />

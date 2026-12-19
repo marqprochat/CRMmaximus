@@ -80,6 +80,7 @@ const INVENTARIO: readonly Declarada[] = [
   { funcao: "carregarServidorMcpExternoDoTurno", origem: "lib/mcp/servidor-externo/carregar.ts", classe: "admin" },
   { funcao: "completarDestinoDoNegocio", origem: "lib/external-db/receitas/destino-pela-referencia.ts", classe: "dual" },
   { funcao: "conferirCamposDoNegocio", origem: "lib/ai/decisao/campo-do-negocio.ts", classe: "admin" },
+  { funcao: "consultasDoContato", origem: "lib/easydental/agenda.ts", classe: "dual" },
   { funcao: "countConversationsHandler", origem: "app/api/v1/conversations/_handler.ts", classe: "dual" },
   { funcao: "countLeadsHandler", origem: "app/api/v1/leads/_handler.ts", classe: "dual" },
   { funcao: "createLeadHandler", origem: "app/api/v1/leads/_handler.ts", classe: "dual" },
