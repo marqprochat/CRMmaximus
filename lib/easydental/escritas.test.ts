@@ -156,6 +156,27 @@ describe("marcarConsulta", () => {
     expect(JSON.stringify([banco.tabelas, g.audit.mock.calls])).not.toContain(TOKEN);
   });
 
+  it("quando quem marca é o agente de IA, o id do run NÃO vira usuário na auditoria", async () => {
+    roteiro = reservaOk();
+    await marcarConsulta(
+      { ...ctx("ai_operator"), userId: "run-do-agente", atorDeAgente: true },
+      MARCAR,
+      { chave: "chave-agente", agora: AGORA },
+    );
+    const chamada = g.audit.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(chamada).toMatchObject({ action: "easydental.appointment_booked", organizationId: "org-1" });
+    expect(chamada).not.toHaveProperty("actorUserId");
+    expect(chamada.metadata).toMatchObject({ ator: "agente_de_ia" });
+  });
+
+  it("uma pessoa continua auditada como usuário", async () => {
+    roteiro = reservaOk();
+    await marcarConsulta(ctx(), MARCAR, { chave: "chave-pessoa", agora: AGORA });
+    const chamada = g.audit.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(chamada).toMatchObject({ actorUserId: "user-1" });
+    expect(chamada.metadata).not.toHaveProperty("ator");
+  });
+
   it("o mesmo clique repetido (mesma chave) devolve o mesmo resultado e NÃO envia de novo", async () => {
     roteiro = reservaOk();
     const a = await marcarConsulta(ctx(), MARCAR, { chave: "chave-1234", agora: AGORA });
@@ -368,9 +389,7 @@ describe("remarcarConsulta", () => {
     reserva_criar: resp([{ id_agenda_item: 800, dt_data: "2026-12-23", dt_hora_ini: "10:00" }]),
     token_confirmacao: resp([{ cd_token: "tc" }]),
     confirmacao: resp([{}]),
-    reserva_listar: resp([
-      linhaDaAgenda(55, "08:30", { dt_data: "2026-12-22", cd_status: "DCA" }),
-    ]),
+    reserva_listar: resp([linhaDaAgenda(55, "08:30", { dt_data: "2026-12-22", cd_status: "DCA" })]),
   });
   const ordem = () => g.agendei.mock.calls.map((c) => c[1] as string);
 

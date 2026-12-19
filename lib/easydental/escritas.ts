@@ -278,11 +278,12 @@ async function auditarEscrita(
   await audit({
     action,
     organizationId: ctx.organizationId,
-    actorUserId: ctx.userId,
+    // O agente não é um usuário: o id dele (run) não cabe na coluna de usuário.
+    ...(ctx.atorDeAgente ? {} : { actorUserId: ctx.userId }),
     resourceType: "contact",
     resourceId: contactId,
     requestId: ctx.requestId,
-    metadata,
+    metadata: ctx.atorDeAgente ? { ...metadata, ator: "agente_de_ia" } : metadata,
   });
 }
 

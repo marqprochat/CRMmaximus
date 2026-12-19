@@ -69,6 +69,12 @@ import {
 } from "./evolucao";
 import { crmListContactOrders, crmSearchProducts } from "./comercio";
 import { crmGetHonorariosContrato, crmListHonorariosParcelas } from "./honorarios";
+import {
+  crmEasydentalAlterarConsulta,
+  crmEasydentalMarcar,
+  crmEasydentalPaciente,
+  crmEasydentalVerVagas,
+} from "./easydental";
 import { crmDescribeExternalData, crmQueryExternalData } from "./dados-externos";
 import { crmConsultarReceita } from "./receitas-externas";
 import { crmListPrivacyRequests } from "./privacidade";
@@ -177,6 +183,10 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmSearchProducts,
   crmGetHonorariosContrato,
   crmListHonorariosParcelas,
+  crmEasydentalPaciente,
+  crmEasydentalVerVagas,
+  crmEasydentalMarcar,
+  crmEasydentalAlterarConsulta,
   crmPrepararProposta,
   crmDescribeExternalData,
   crmQueryExternalData,
