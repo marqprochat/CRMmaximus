@@ -18,7 +18,11 @@ import {
 const GERENTE = { organizationId: "org-1", role: "manager" };
 const CRED = { apiKey: "chave-ficticia", clientId: "cli-1" };
 const AGORA = new Date("2026-12-18T12:00:00.000Z");
-const PERIODO = { relatorio: "agendamentos", dt_inicio: "2026-12-01", dt_termino: "2026-12-07" } as const;
+const PERIODO = {
+  relatorio: "agendamentos",
+  dt_inicio: "2026-12-01",
+  dt_termino: "2026-12-07",
+} as const;
 
 beforeEach(() => {
   vi.clearAllMocks();

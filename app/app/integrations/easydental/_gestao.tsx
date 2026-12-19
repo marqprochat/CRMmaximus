@@ -121,7 +121,9 @@ export function EasyDentalGestao() {
       </form>
       {carregando && (
         <p className="text-sm text-muted-foreground">
-          {t("A primeira consulta do dia pode demorar: o servidor do PersonalEasy fica em repouso.")}
+          {t(
+            "A primeira consulta do dia pode demorar: o servidor do PersonalEasy fica em repouso.",
+          )}
         </p>
       )}
       <Notice error={erro} loading={carregando} />
@@ -135,7 +137,7 @@ export function EasyDentalGestao() {
                 <thead className="bg-muted/50">
                   <tr>
                     {tabela.colunas.map((c) => (
-                      <th key={c} className="whitespace-nowrap px-3 py-2 font-medium">
+                      <th key={c} className="px-3 py-2 font-medium whitespace-nowrap">
                         {c}
                       </th>
                     ))}
