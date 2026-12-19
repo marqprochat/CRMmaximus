@@ -68,6 +68,9 @@ export const MODULOS_DA_LATERAL = [
   // as do contato já estavam: agrupar não reordena a lateral.
   "tags",
   "carteira",
+  // A agenda do paciente da EasyDental (módulo opcional): o bloco só desenha algo
+  // quando o módulo está ligado e há conexão — para quem não usa, é um bloco vazio.
+  "easydental",
   "anuncio",
   "perfil-enriquecido",
   "demandas",
@@ -98,6 +101,7 @@ export const ROTULO_DO_MODULO: Record<IdModuloDaLateral, string> = {
   anotacoes: "Anotações do cliente",
   tags: "Tags",
   carteira: "Carteira",
+  easydental: "EasyDental",
   anuncio: "Anúncio de origem",
   "perfil-enriquecido": "Sobre a empresa",
   demandas: "Demandas abertas",

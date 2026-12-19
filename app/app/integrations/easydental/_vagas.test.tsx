@@ -44,13 +44,30 @@ describe("EasyDentalVagas", () => {
     expect(screen.queryByLabelText("Paciente da consulta")).toBeNull();
   });
 
-  it("botão desligado até escolher o profissional", async () => {
+  it("com vários profissionais, o botão fica desligado até a pessoa escolher um", async () => {
+    request.mockImplementation(async () => ({
+      profissionais: [
+        { id_integracao: "int-1", nomes: ["Dra. Ana"], unidades: ["Centro"] },
+        { id_integracao: "int-2", nomes: ["Dr. Beto"], unidades: ["Norte"] },
+      ],
+    }));
+    render(<EasyDentalVagas contactId={contato} pacientes={unico} />);
+    await screen.findByRole("option", { name: /Dr\. Beto/ });
+    // O CRM não adivinha em nome de quem marca: com mais de um, nada vem escolhido.
+    expect(screen.getByRole("button", { name: "Ver datas livres" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Profissional"), { target: { value: "int-2" } });
+    expect(screen.getByRole("button", { name: "Ver datas livres" })).toBeEnabled();
+  });
+
+  it("com um profissional só, ele já vem escolhido — e a consulta continua sendo um clique", async () => {
     responder(() => ({}));
     render(<EasyDentalVagas contactId={contato} pacientes={unico} />);
-    const botao = await screen.findByRole("button", { name: "Ver datas livres" });
-    expect(botao).toBeDisabled();
-    await escolherProfissional();
-    expect(screen.getByRole("button", { name: "Ver datas livres" })).toBeEnabled();
+    await screen.findByRole("option", { name: /Dra\. Ana/ });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Ver datas livres" })).toBeEnabled(),
+    );
+    expect((screen.getByLabelText("Profissional") as HTMLSelectElement).value).toBe("int-1");
+    expect(request.mock.calls.every((c) => c[1] !== "POST")).toBe(true);
   });
 
   it("mostra as datas livres e, ao escolher o dia, os horários — sem perder as datas", async () => {

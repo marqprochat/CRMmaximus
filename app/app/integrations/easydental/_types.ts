@@ -3,6 +3,7 @@ import type { ProfissionalParaVagas, VagasConsultadas } from "@/lib/easydental/v
 
 export type { EasyDentalSafeConfig } from "@/lib/easydental/store";
 export type { CandidatoPaciente } from "@/lib/easydental/pacientes";
+export type { FichasDoContato } from "@/lib/easydental/ficha";
 export type { ConsultaDoContato };
 export type { ProfissionalParaVagas, VagasConsultadas };
 

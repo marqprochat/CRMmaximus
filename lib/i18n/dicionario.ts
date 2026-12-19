@@ -24945,6 +24945,30 @@ export const DICIONARIO: Traducoes = {
   "Remarcar para": { es: "Reprogramar para" },
   Marcar: { es: "Agendar" },
   "Confirmar marcação": { es: "Confirmar agendamiento" },
+  Agendado: { es: "Agendado" },
+  "Sem consulta marcada": { es: "Sin cita programada" },
+  "Última consulta": { es: "Última cita" },
+  "Procurar paciente": { es: "Buscar paciente" },
+  "Marcar próxima consulta": { es: "Agendar la próxima cita" },
+  Nascimento: { es: "Nacimiento" },
+  "Dados do paciente": { es: "Datos del paciente" },
+  "Consultas marcadas": { es: "Citas programadas" },
+  "Nenhum paciente da EasyDental ligado a este contato.": {
+    es: "Ningún paciente de EasyDental vinculado a este contacto.",
+  },
+  "Não foi possível ler a EasyDental agora.": { es: "No fue posible leer EasyDental ahora." },
+  "Lendo na EasyDental…": { es: "Leyendo en EasyDental…" },
+  "sem convênio": { es: "sin convenio" },
+  "Paciente ligado à mão, com outro telefone: a EasyDental não o devolveu pelo telefone deste contato.":
+    {
+      es: "Paciente vinculado a mano, con otro teléfono: EasyDental no lo devolvió por el teléfono de este contacto.",
+    },
+  "A EasyDental não devolveu dados para este contato.": {
+    es: "EasyDental no devolvió datos para este contacto.",
+  },
+  "Confirmar, cancelar ou remarcar na EasyDental": {
+    es: "Confirmar, cancelar o reprogramar en EasyDental",
+  },
 };
 
 /**

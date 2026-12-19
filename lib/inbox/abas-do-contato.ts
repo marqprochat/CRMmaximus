@@ -65,6 +65,9 @@ export const LUGAR_DO_BLOCO: Record<IdModuloDaLateral, LugarDoBloco> = {
   tags: { aba: "resumo" },
   // Item 7 da proposta: a carteira sobe para o topo fixo, no seletor compacto.
   carteira: { aba: "resumo", noTopo: true },
+  // "Este paciente está agendado?" é a primeira pergunta de quem abre a conversa:
+  // mora no Resumo, junto da identidade do cliente.
+  easydental: { aba: "resumo" },
 
   anuncio: { aba: "negocio" },
   "perfil-enriquecido": { aba: "negocio" },

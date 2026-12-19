@@ -43,6 +43,7 @@ import { ContactTagsEditor } from "./ContactTagsEditor";
 import { ChecklistDoCard } from "./ChecklistDoCard";
 import { TarefasDaDemanda } from "./TarefasDaDemanda";
 import { NovaTarefaDaConversa } from "./NovaTarefaDaConversa";
+import { EasyDentalNoPainel } from "./EasyDentalNoPainel";
 import { FollowupDoContato } from "./FollowupDoContato";
 import { DialogoDosModulos } from "./DialogoDosModulos";
 import { PainelDoContatoAbas } from "./painel-do-contato-abas";
@@ -1744,6 +1745,21 @@ export function CRMSidePanel({
         <CartaoDaCarteira contactId={contactId} compacto />
       </section>
     ) : null,
+
+    /* A AGENDA DO PACIENTE (EasyDental, módulo opcional): agendado ou não, que dia
+       e em que unidade, marcar a próxima e os dados do paciente. O piso é `agent`+
+       (o mesmo das rotas); o próprio bloco some quando o módulo está desligado ou
+       sem conexão, então aqui só entra a condição de DADO (contato existente e não
+       anonimizado). `key` no contato: trocar de conversa não pode mostrar, nem por
+       um instante, a agenda do paciente anterior. */
+    easydental:
+      contactId && !contact?.is_anonymized && roleAtLeast(activeOrg?.role, "agent") ? (
+        <EasyDentalNoPainel
+          key={contactId}
+          contactId={contactId}
+          podeMarcar={podeCriarTarefa && !readonly}
+        />
+      ) : null,
 
     anuncio:
       contactId && summaryContactId === contactId && !erro ? (

@@ -44,6 +44,9 @@ const LATERAL_DE_HOJE = [
   // em que as do contato já estavam: agrupar não reordena a lateral.
   "tags",
   "carteira",
+  // A agenda do paciente da EasyDental. Módulo OPCIONAL: sem a integração ligada o
+  // bloco não desenha nada (nem título), então a tela de quem não usa não muda.
+  "easydental",
   "anuncio",
   "perfil-enriquecido",
   "demandas",
