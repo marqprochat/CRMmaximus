@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import {
   EasyDentalUiError,
@@ -63,7 +63,9 @@ export function EasyDentalNoPainel({
   podeMarcar: boolean;
 }) {
   const t = useT();
-  const tag = useTagDeIdioma();
+  // O mesmo hook de idioma que o resto da lateral usa (e que os testes dela já substituem):
+  // o `code` do locale do date-fns ("pt-BR", "es"…) é a etiqueta que o `Intl` quer.
+  const tag = useLocaleDeData()?.code ?? "pt-BR";
   const [marcando, setMarcando] = useState(false);
   const [ficha, setFicha] = useState<{
     carregando: boolean;
@@ -87,7 +89,14 @@ export function EasyDentalNoPainel({
       return { estado: "pronto", links, timezone: config.timezone };
     } catch (e) {
       // 404 = módulo desligado; 403 = papel sem acesso. Nenhum dos dois é erro para quem olha.
-      if (e instanceof EasyDentalUiError && (e.status === 404 || e.status === 403))
+      // Falha sem resposta do servidor (rede, resposta torta) também some: a lateral de quem
+      // não usa a EasyDental não pode ganhar um aviso de erro por uma integração que não é dela.
+      if (
+        !(e instanceof EasyDentalUiError) ||
+        e.status === undefined ||
+        e.status === 404 ||
+        e.status === 403
+      )
         return { estado: "indisponivel" };
       throw e;
     }

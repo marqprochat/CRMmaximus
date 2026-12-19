@@ -132,6 +132,14 @@ describe("EasyDentalNoPainel", () => {
     expect(request.mock.calls.some((c) => String(c[0]).startsWith("/links"))).toBe(false);
   });
 
+  it("falha sem resposta do servidor (rede) não vira aviso: o bloco some", async () => {
+    request.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { container } = render(<EasyDentalNoPainel contactId={contato} podeMarcar />);
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("falha que não é 404/403 aparece, com como tentar de novo", async () => {
     request.mockRejectedValue(new FakeUiError("boom", undefined, 500));
     render(<EasyDentalNoPainel contactId={contato} podeMarcar />);
