@@ -24945,6 +24945,26 @@ export const DICIONARIO: Traducoes = {
   "Remarcar para": { es: "Reprogramar para" },
   Marcar: { es: "Agendar" },
   "Confirmar marcação": { es: "Confirmar agendamiento" },
+  Gestão: { es: "Gestión" },
+  "Relatórios lidos ao vivo do PersonalEasy. O CPF aparece sempre mascarado e nada é guardado no CRM.": {
+    es: "Informes leídos en vivo de PersonalEasy. El CPF aparece siempre enmascarado y nada se guarda en el CRM.",
+  },
+  "Agendamentos do período": { es: "Citas del período" },
+  "Produção do período": { es: "Producción del período" },
+  "Unidades de atendimento": { es: "Sucursales de atención" },
+  "Unidade (nome, opcional)": { es: "Sucursal (nombre, opcional)" },
+  "Profissional (nome, opcional)": { es: "Profesional (nombre, opcional)" },
+  Consultar: { es: "Consultar" },
+  "A primeira consulta do dia pode demorar: o servidor do PersonalEasy fica em repouso.": {
+    es: "La primera consulta del día puede tardar: el servidor de PersonalEasy permanece en reposo.",
+  },
+  "Nenhum registro neste período.": { es: "Ningún registro en este período." },
+  "Lista cortada: reduza o período ou filtre por unidade.": {
+    es: "Lista recortada: reduzca el período o filtre por sucursal.",
+  },
+  "Resultado guardado há menos de 5 minutos.": {
+    es: "Resultado guardado hace menos de 5 minutos.",
+  },
 };
 
 /**

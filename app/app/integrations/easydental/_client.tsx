@@ -8,6 +8,7 @@ import type { EasyDentalSafeConfig } from "@/lib/easydental/store";
 import { pinEasyDentalConnection } from "./_api";
 import { EasyDentalConfig } from "./_config";
 import { ContactPicker, type ContactChoice } from "./_contacts";
+import { EasyDentalGestao } from "./_gestao";
 import { EasyDentalPatients } from "./_patients";
 import type { Tab } from "./_types";
 import { Panel } from "./_ui";
@@ -32,6 +33,8 @@ export function EasyDentalClient({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [contact, setContact] = useState<ContactChoice | null>(null);
   const selectContact = useCallback((value: ContactChoice | null) => setContact(value), []);
+  // Gestão: só gerente, e só com a chave do PersonalEasy salva (sem ela a aba não teria o que ler).
+  const mostrarGestao = canManage && Boolean(config.personaleasy_last4);
   return (
     <div className="w-full min-w-0 space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -80,11 +83,17 @@ export function EasyDentalClient({
         <TabsList>
           <TabsTrigger value="config">{t("Configuração")}</TabsTrigger>
           <TabsTrigger value="pacientes">{t("Pacientes")}</TabsTrigger>
+          {mostrarGestao && <TabsTrigger value="gestao">{t("Gestão")}</TabsTrigger>}
         </TabsList>
       </Tabs>
       <section hidden={tab !== "config"} className="min-w-0 space-y-6">
         <EasyDentalConfig config={config} canConfigure={canConfigure} onChange={setConfig} />
       </section>
+      {mostrarGestao && (
+        <section hidden={tab !== "gestao"} className="min-w-0 space-y-6">
+          <EasyDentalGestao />
+        </section>
+      )}
       <section hidden={tab !== "pacientes"} className="min-w-0 space-y-6">
         {!config.configured ? (
           <Panel title={t("Conexão necessária")}>
