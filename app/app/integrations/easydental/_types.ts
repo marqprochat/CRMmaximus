@@ -10,7 +10,7 @@ export interface ProfissionaisParaVagas {
   profissionais: ProfissionalParaVagas[];
 }
 
-export type Tab = "config" | "pacientes";
+export type Tab = "config" | "pacientes" | "gestao";
 
 export interface VinculoDoContato {
   id_paciente: number;
