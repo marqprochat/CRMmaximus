@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EasyDentalNoPainel } from "./EasyDentalNoPainel";
@@ -56,12 +56,20 @@ const LINKS = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+const CANDIDATO = {
+  id_paciente: 7,
+  nome: "Paciente Fictício",
+  nascimento: "2018-03-04",
+  cpf_mascarado: "***.***.*78-90",
+  vinculado_ao_contato: null,
+};
+
 function responder(rotas: Record<string, unknown | (() => unknown)>) {
-  request.mockImplementation(async (caminho: string) => {
+  request.mockImplementation(async (caminho: string, ...resto: unknown[]) => {
     const chave = Object.keys(rotas).find((k) => caminho === k || caminho.startsWith(`${k}?`));
     if (chave === undefined) throw new Error(`rota inesperada ${caminho}`);
     const v = rotas[chave];
-    return typeof v === "function" ? (v as () => unknown)() : v;
+    return typeof v === "function" ? (v as (...a: unknown[]) => unknown)(caminho, ...resto) : v;
   });
 }
 
@@ -99,16 +107,61 @@ describe("EasyDentalNoPainel", () => {
     expect(bloco).toHaveTextContent("Última consulta");
   });
 
-  it("sem paciente ligado: avisa e leva à tela para procurar, sem oferecer marcar", async () => {
-    responder({ "": CONFIG, "/links": LINKS({ links: [], proximas: [] }) });
+  it("sem paciente ligado: vincula pelo telefone num diálogo, sem sair da conversa", async () => {
+    let vinculos: unknown[] = [];
+    responder({
+      "": CONFIG,
+      "/links": () => LINKS({ links: vinculos, proximas: [] }),
+      "/pacientes": { candidatos: [CANDIDATO] },
+    });
     render(<EasyDentalNoPainel contactId={contato} podeMarcar />);
-    const bloco = await screen.findByTestId("inbox-easydental");
-    expect(bloco).toHaveTextContent("Nenhum paciente da EasyDental ligado a este contato.");
-    expect(screen.getByRole("link", { name: "Procurar paciente" })).toHaveAttribute(
-      "href",
-      `/app/integrations/easydental?contact=${contato}`,
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Vincular paciente" }));
+    const dialogo = await screen.findByRole("dialog");
+    fireEvent.click(await within(dialogo).findByRole("button", { name: "Vincular" }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith("/links", "POST", {
+        id_paciente: 7,
+        contact_id: contato,
+      }),
     );
-    expect(screen.queryByRole("button", { name: "Marcar próxima consulta" })).toBeNull();
+    vinculos = [{ id_paciente: 7, lead_id: null }];
+  });
+
+  it("achado por nome: pede confirmação e manda a busca para o servidor conferir", async () => {
+    responder({
+      "": CONFIG,
+      "/links": LINKS({ links: [], proximas: [] }),
+      "/pacientes": (...a: unknown[]) => ({ candidatos: a[1] === "POST" ? [CANDIDATO] : [] }),
+    });
+    render(<EasyDentalNoPainel contactId={contato} podeMarcar />);
+    fireEvent.click(await screen.findByRole("button", { name: "Vincular paciente" }));
+    const dialogo = await screen.findByRole("dialog");
+    await within(dialogo).findByText(/Nenhum paciente com este telefone/);
+    fireEvent.change(within(dialogo).getByLabelText("Procurar por nome ou CPF"), {
+      target: { value: "Paciente Fictício" },
+    });
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Buscar" }));
+    fireEvent.click(await within(dialogo).findByRole("button", { name: "Vincular" }));
+    expect(request.mock.calls.some((c) => c[0] === "/links" && c[1] === "POST")).toBe(false);
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Sim, vincular" }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith("/links", "POST", {
+        id_paciente: 7,
+        contact_id: contato,
+        busca: { nome: "Paciente Fictício" },
+      }),
+    );
+  });
+
+  it("confirmar, cancelar e remarcar abrem aqui mesmo, num diálogo", async () => {
+    responder({ "": CONFIG, "/links": LINKS(), "/operacoes": { operacoes: [] } });
+    render(<EasyDentalNoPainel contactId={contato} podeMarcar />);
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar, cancelar ou remarcar" }));
+    const dialogo = await screen.findByRole("dialog");
+    expect(within(dialogo).getByRole("button", { name: "Cancelar consulta" })).toBeInTheDocument();
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Remarcar" }));
+    expect(await within(dialogo).findByTestId("vagas")).toBeInTheDocument();
   });
 
   it("módulo desligado (404) ou sem acesso (403): não desenha NADA, nem o título", async () => {

@@ -18,6 +18,7 @@ vi.mock("./agenda", () => ({ atualizarAgendaDoPaciente: mocks.agenda }));
 
 import {
   buscarPacientesDoContato,
+  buscarPacientesPorDados,
   desvincularPaciente,
   mascararCpf,
   telefoneNacional,
@@ -467,5 +468,77 @@ describe("desvincularPaciente", () => {
     await desvincularPaciente(ctx(), entrada);
     for (const e of escritas)
       expect(e.filtros).toContainEqual({ coluna: "organization_id", valor: org });
+  });
+});
+
+describe("busca por nome ou CPF (paciente com outro telefone)", () => {
+  const achou = { success: true, total: 1, data: [paciente] };
+  const banco = () =>
+    bancoFalso({
+      contacts: { data: contatoOk },
+      easydental_patient_links: { data: [] },
+      "easydental_patient_links:um": { data: null },
+    });
+
+  beforeEach(() => {
+    mocks.load.mockResolvedValue({ id: conexaoId, timezone: "America/Sao_Paulo", agendei: {} });
+    mocks.prestadores.mockResolvedValue([{ id_integracao: "p1" }]);
+    mocks.agendei.mockResolvedValue(achou);
+    mocks.agenda.mockResolvedValue({ falhas: 0, incompleta: false });
+  });
+
+  it("procura pelo nome e devolve o CPF só mascarado", async () => {
+    mocks.db = banco().db;
+    const r = await buscarPacientesPorDados(ctx(), contato, { nome: "Paciente Teste" });
+    expect(mocks.agendei.mock.calls[0]?.[2]).toEqual({
+      id_integracao: "p1",
+      tx_nome: "Paciente Teste",
+    });
+    expect(r[0]).toMatchObject({ id_paciente: 7, cpf_mascarado: "***.***.*89-01" });
+    expect(JSON.stringify(r)).not.toContain("12345678901");
+  });
+
+  it("sem nome nem CPF: recusa sem chamar a Agendei", async () => {
+    mocks.db = banco().db;
+    await expect(buscarPacientesPorDados(ctx(), contato, {})).rejects.toMatchObject({
+      status: 422,
+    });
+    expect(mocks.agendei).not.toHaveBeenCalled();
+  });
+
+  it("atendente vincula o que a busca achou; a auditoria diz a origem e não leva o CPF", async () => {
+    const { db, gravados } = banco();
+    mocks.db = db;
+    await vincularPaciente(ctx(), {
+      id_paciente: 7,
+      contact_id: contato,
+      busca: { cpf: "12345678901" },
+    });
+    expect(gravados).toHaveLength(1);
+    const entrada = mocks.audit.mock.calls[0]?.[0];
+    expect(entrada).toMatchObject({ metadata: { origem: "cpf" } });
+    expect(JSON.stringify(entrada)).not.toContain("12345678901");
+  });
+
+  it("número que a busca não devolveu é recusado", async () => {
+    const { db, gravados } = banco();
+    mocks.db = db;
+    await expect(
+      vincularPaciente(ctx(), { id_paciente: 99, contact_id: contato, busca: { nome: "Teste" } }),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(gravados).toHaveLength(0);
+  });
+
+  it("o agente de IA não vincula por nome ou CPF", async () => {
+    const { db, gravados } = banco();
+    mocks.db = db;
+    await expect(
+      vincularPaciente(ctx({ atorDeAgente: true }), {
+        id_paciente: 7,
+        contact_id: contato,
+        busca: { nome: "Paciente Teste" },
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(gravados).toHaveLength(0);
   });
 });
