@@ -85,6 +85,15 @@ export async function carregarConexao(ctx: ContextoDePaciente): Promise<EasyDent
   return conexao;
 }
 
+/** Como procurar o paciente quando o telefone do contato não basta (dependente, número trocado). */
+export interface BuscaPorDados {
+  nome?: string | undefined;
+  /** 11 dígitos. Vai à Agendei; nunca volta cru, nem vai para log ou auditoria. */
+  cpf?: string | undefined;
+}
+
+const MAX_CANDIDATOS_POR_DADOS = 20;
+
 /** Procura na Agendei os pacientes cadastrados com o telefone do contato. */
 export async function buscarPacientesDoContato(
   ctx: ContextoDePaciente,
@@ -101,6 +110,54 @@ export async function buscarPacientesDoContato(
       422,
       "Cadastre um telefone válido no contato para procurar o paciente na EasyDental.",
     );
+  return procurarNaAgendei(db, ctx, conexao, { tx_fone_cel: telefone });
+}
+
+function filtroDaBusca(busca: BuscaPorDados): { tx_nome?: string; tx_cpf?: string } {
+  const nome = busca.nome?.trim() ?? "";
+  const cpf = String(busca.cpf ?? "").replace(/\D/g, "");
+  if (cpf && cpf.length !== 11)
+    throw new EasyDentalDomainError("easydental_invalid_input", 422, "O CPF tem 11 números.");
+  if (!cpf && nome.length < 3)
+    throw new EasyDentalDomainError(
+      "easydental_invalid_input",
+      422,
+      "Informe o CPF ou ao menos 3 letras do nome.",
+    );
+  // Com CPF, o nome não entra: um erro de grafia esconderia o paciente certo.
+  return cpf ? { tx_cpf: cpf } : { tx_nome: nome };
+}
+
+async function procurarPorDados(
+  ctx: ContextoDePaciente,
+  contactId: string,
+  busca: BuscaPorDados,
+): Promise<CandidatoPaciente[]> {
+  exigirAgente(ctx.role);
+  // Procurar por nome ou CPF é olhar o cadastro inteiro da clínica: só uma pessoa.
+  if (ctx.atorDeAgente) negado("Só uma pessoa pode procurar o paciente por nome ou CPF.");
+  const db = createAdminClient();
+  await carregarContato(db, ctx.organizationId, contactId);
+  const filtro = filtroDaBusca(busca);
+  const conexao = await carregarConexao(ctx);
+  return procurarNaAgendei(db, ctx, conexao, filtro);
+}
+
+/** Procura por nome ou CPF, para o paciente cadastrado com outro telefone. */
+export async function buscarPacientesPorDados(
+  ctx: ContextoDePaciente,
+  contactId: string,
+  busca: BuscaPorDados,
+): Promise<CandidatoPaciente[]> {
+  return (await procurarPorDados(ctx, contactId, busca)).slice(0, MAX_CANDIDATOS_POR_DADOS);
+}
+
+async function procurarNaAgendei(
+  db: SupabaseClient,
+  ctx: ContextoDePaciente,
+  conexao: EasyDentalConnection,
+  filtro: { tx_fone_cel?: string; tx_nome?: string; tx_cpf?: string },
+): Promise<CandidatoPaciente[]> {
   const catalogo = await prestadoresDaConexao(db, {
     id: conexao.id,
     organizationId: ctx.organizationId,
@@ -112,7 +169,7 @@ export async function buscarPacientesDoContato(
     const resposta = await requestAgendei(
       conexao.agendei,
       "paciente",
-      { id_integracao: idIntegracao, tx_fone_cel: telefone },
+      { id_integracao: idIntegracao, ...filtro },
       { timeoutMs: 8_000 },
     );
     for (const p of resposta.data) {
@@ -252,8 +309,10 @@ export interface EntradaDeVinculo {
   id_paciente: number;
   contact_id: string;
   lead_id?: string | undefined;
-  /** Fora da busca pelo telefone do contato: só a gestão. */
+  /** Número digitado à mão, sem conferência na Agendei: só a gestão. */
   manual?: boolean | undefined;
+  /** Paciente achado por nome ou CPF: o servidor refaz a busca antes de vincular. */
+  busca?: BuscaPorDados | undefined;
 }
 
 export async function vincularPaciente(ctx: ContextoDePaciente, input: EntradaDeVinculo) {
@@ -275,10 +334,14 @@ export async function vincularPaciente(ctx: ContextoDePaciente, input: EntradaDe
   }
   const conexao = await carregarConexao(ctx);
   if (!manual) {
-    const candidatos = await buscarPacientesDoContato(ctx, input.contact_id);
+    const candidatos = input.busca
+      ? await procurarPorDados(ctx, input.contact_id, input.busca)
+      : await buscarPacientesDoContato(ctx, input.contact_id);
     if (!candidatos.some((c) => c.id_paciente === input.id_paciente))
       negado(
-        "Este paciente não aparece na EasyDental pelo telefone deste contato. Confira o paciente ou peça à gestão o vínculo manual.",
+        input.busca
+          ? "Este paciente não apareceu nesta busca. Procure de novo antes de vincular."
+          : "Este paciente não aparece na EasyDental pelo telefone deste contato. Procure por nome ou CPF.",
       );
   }
   const { data: anterior } = await db
@@ -317,7 +380,13 @@ export async function vincularPaciente(ctx: ContextoDePaciente, input: EntradaDe
     resourceType: "contact",
     resourceId: input.contact_id,
     requestId: ctx.requestId,
-    metadata: { connection_id: conexao.id, id_paciente: input.id_paciente, manual },
+    metadata: {
+      connection_id: conexao.id,
+      id_paciente: input.id_paciente,
+      manual,
+      // COMO o paciente foi achado. O CPF e o nome digitados nunca entram aqui.
+      origem: manual ? "numero" : input.busca?.cpf ? "cpf" : input.busca ? "nome" : "telefone",
+    },
   });
   // As consultas já lidas ainda não tinham dono: agora entram na agenda local (sem disparar
   // automação — é linha de base). Falhar aqui NÃO desfaz o vínculo.

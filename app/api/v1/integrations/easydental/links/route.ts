@@ -109,8 +109,15 @@ export async function POST(req: Request) {
         id_paciente: z.number().int().positive(),
         contact_id: z.uuid(),
         lead_id: z.uuid().optional(),
-        // Fora da busca pelo telefone do contato: só a gestão (o domínio recusa o resto).
+        // Número digitado sem conferência: só a gestão (o domínio recusa o resto).
         manual: z.boolean().optional(),
+        // Achado por nome ou CPF: o domínio refaz a busca antes de vincular.
+        busca: z
+          .strictObject({
+            nome: z.string().trim().max(100).optional(),
+            cpf: z.string().trim().max(14).optional(),
+          })
+          .optional(),
       })
       .parse(await req.json());
     if (!(await contatoVisivelNaSessao(input.contact_id, auth.org.orgId)))

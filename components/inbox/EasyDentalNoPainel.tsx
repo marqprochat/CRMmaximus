@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +14,8 @@ import {
 } from "@/app/app/integrations/easydental/_api";
 import { useLoad } from "@/app/app/integrations/easydental/_hooks";
 import { EasyDentalVagas } from "@/app/app/integrations/easydental/_vagas";
+import { EasyDentalConsultas } from "./EasyDentalConsultas";
+import { EasyDentalVincular } from "./EasyDentalVincular";
 import type {
   ConsultaDoContato,
   EasyDentalSafeConfig,
@@ -36,8 +37,7 @@ import type {
  */
 
 type Leitura =
-  | { estado: "indisponivel" }
-  | { estado: "pronto"; links: LinksDoContato; timezone: string };
+  { estado: "indisponivel" } | { estado: "pronto"; links: LinksDoContato; timezone: string };
 
 const ABERTA = new Set(["pending", "confirmed"]);
 const aberta = (c: ConsultaDoContato) => c.situacao !== null && ABERTA.has(c.situacao);
@@ -57,16 +57,21 @@ function idadeEm(nascimento: string | null, agora: Date): number | null {
 export function EasyDentalNoPainel({
   contactId,
   podeMarcar,
+  podeGerir = false,
 }: {
   contactId: string;
   /** Papel de agente para cima e fora do modo suporte somente-leitura. */
   podeMarcar: boolean;
+  /** Gestão: libera operação que ficou sem resposta. */
+  podeGerir?: boolean;
 }) {
   const t = useT();
   // O mesmo hook de idioma que o resto da lateral usa (e que os testes dela já substituem):
   // o `code` do locale do date-fns ("pt-BR", "es"…) é a etiqueta que o `Intl` quer.
   const tag = useLocaleDeData()?.code ?? "pt-BR";
   const [marcando, setMarcando] = useState(false);
+  const [vinculando, setVinculando] = useState(false);
+  const [gerindo, setGerindo] = useState(false);
   const [ficha, setFicha] = useState<{
     carregando: boolean;
     erro: string;
@@ -168,12 +173,9 @@ export function EasyDentalNoPainel({
             <p className="text-xs text-muted-foreground">
               {t("Nenhum paciente da EasyDental ligado a este contato.")}
             </p>
-            <Link
-              className="text-xs underline"
-              href={`/app/integrations/easydental?contact=${contactId}`}
-            >
-              {t("Procurar paciente")}
-            </Link>
+            <Button size="sm" onClick={() => setVinculando(true)}>
+              {t("Vincular paciente")}
+            </Button>
           </>
         ) : (
           <>
@@ -253,9 +255,10 @@ export function EasyDentalNoPainel({
                       {p.nascimento && (
                         <dd>
                           {t("Nascimento")}:{" "}
-                          {new Intl.DateTimeFormat(tag, { dateStyle: "short", timeZone: "UTC" }).format(
-                            new Date(p.nascimento),
-                          )}
+                          {new Intl.DateTimeFormat(tag, {
+                            dateStyle: "short",
+                            timeZone: "UTC",
+                          }).format(new Date(p.nascimento))}
                           {idade !== null && ` (${idade} ${t("anos")})`}
                         </dd>
                       )}
@@ -282,24 +285,48 @@ export function EasyDentalNoPainel({
                     )}
                   </p>
                 )}
-                {ficha.dados.pacientes.length === 0 &&
-                  ficha.dados.nao_encontrados.length === 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      {t("A EasyDental não devolveu dados para este contato.")}
-                    </p>
-                  )}
+                {ficha.dados.pacientes.length === 0 && ficha.dados.nao_encontrados.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {t("A EasyDental não devolveu dados para este contato.")}
+                  </p>
+                )}
               </div>
             )}
 
-            <Link
-              className="block text-xs underline"
-              href={`/app/integrations/easydental?contact=${contactId}`}
-            >
-              {t("Confirmar, cancelar ou remarcar na EasyDental")}
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setGerindo(true)}>
+                {t("Confirmar, cancelar ou remarcar")}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setVinculando(true)}>
+                {t("Trocar ou vincular paciente")}
+              </Button>
+            </div>
           </>
         )}
       </Card>
+      <EasyDentalVincular
+        open={vinculando}
+        onOpenChange={setVinculando}
+        contactId={contactId}
+        vinculados={links.links}
+        podeAlterar={podeMarcar}
+        onMudou={() => {
+          // Os dados lidos eram de outro conjunto de pacientes.
+          setFicha(null);
+          setMarcando(false);
+          void leitura.refresh();
+        }}
+      />
+      <EasyDentalConsultas
+        open={gerindo}
+        onOpenChange={setGerindo}
+        contactId={contactId}
+        links={links}
+        timezone={timezone}
+        podeEscrever={podeMarcar}
+        podeGerir={podeGerir}
+        onMudou={() => void leitura.refresh()}
+      />
     </section>
   );
 }

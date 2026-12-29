@@ -1758,6 +1758,7 @@ export function CRMSidePanel({
           key={contactId}
           contactId={contactId}
           podeMarcar={podeCriarTarefa && !readonly}
+          podeGerir={roleAtLeast(activeOrg?.role, "manager") && !readonly}
         />
       ) : null,
 
